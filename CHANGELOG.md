@@ -1,5 +1,9 @@
 # What's new
 
+## Unreleased
+
+- **Cram is marked as new and in development.** Its description in the Schedule window starts with a small label saying so, since it may change in later versions.
+
 ## 1.1.0
 
 **Upgrading from 1.0.0?** Quit Anki, then double-click the new `lumen.ankiaddon`: Anki opens and installs it before the old version starts. Your settings and keys stay. (On Windows, installing while 1.0.0 is running can fail; *Troubleshooting* in the full guide has the fix.)

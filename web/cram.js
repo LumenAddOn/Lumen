@@ -53,7 +53,7 @@
       ? `Your ${esc(S.label || "current")} cram runs until ${esc(examText(S.spec.exam_days))}.`
       : "Exam coming up? See the cards you choose more often until exam day. Your schedule doesn't change while you cram.";
     host.innerHTML = `
-      <p class="tb-lead cr-lead">${lead}</p>
+      <p class="tb-lead cr-lead"><span class="cr-new">New, in development</span> ${lead}</p>
       <div class="group cr-group">
         <div class="row">
           <label id="cr-exam-l">Exam in<small id="cr-exam-d"></small></label>

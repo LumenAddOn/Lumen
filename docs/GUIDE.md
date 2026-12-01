@@ -355,6 +355,8 @@ For both: only reviews move, never new cards, cards you're learning today, or su
 
 Exam coming up? Cram shows the cards you choose more often until exam day, even cards that aren't due for months. **Your schedule doesn't change while you cram.**
 
+Cram is **new and still in development**, so it may change in later versions as we learn what helps. Tell us how it goes on [GitHub](https://github.com/LumenAddOn/lumen/issues).
+
 **Set it up** in the Cram tab, or from a deck's ⚙ menu → *Cram for an exam…*:
 - **Exam in:** today, or up to 60 days away.
 - **What to cram:** tick folders and decks (Ctrl+F or ⌘F finds one). A ticked folder also covers decks you add to it later.

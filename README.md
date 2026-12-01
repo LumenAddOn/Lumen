@@ -54,7 +54,7 @@ Already have 1.0.0? Quit Anki first, then double-click the new file: Anki instal
 </tr>
 <tr>
 <td><img src="docs/assets/tutorial.jpg" alt="The study assistant showing the home screen with a spotlight"><br><b>Your study assistant shows you around.</b> A one-minute spotlight tour of search, Explain, Remote and Focus, your decks, Games and Party mode. Pick one of eleven looks for your assistant and give it a name.</td>
-<td><img src="docs/assets/take-a-break.jpg" alt="The Schedule window with a before and after forecast" height="260"><br><b>Schedule.</b> Going away? Postpone your reviews. Behind? Catch up over a few days, most urgent first. Exam coming? Cram the decks you choose more often, and your schedule stays as it is until the exam is over. One undo restores everything.</td>
+<td><img src="docs/assets/take-a-break.jpg" alt="The Schedule window with a before and after forecast" height="260"><br><b>Schedule.</b> Going away? Postpone your reviews. Behind? Catch up over a few days, most urgent first. Exam coming? Cram the decks you choose more often (Cram is new and still in development), and your schedule stays as it is until the exam is over. One undo restores everything.</td>
 </tr>
 </table>
 

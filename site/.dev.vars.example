@@ -1,6 +1,0 @@
-# Copy to .dev.vars (gitignored) for `npx wrangler pages dev`. Never commit real values.
-SITE_URL="http://localhost:8788"
-WEBHOOK_PATH_SECRET="dev-webhook-path-secret-change-me-0123456789"
-TOKEN_SECRET="dev-token-secret-at-least-32-characters-long-000"
-EVERYORG_WEBHOOK_TOKEN=""
-PROMO_CODES="{}"

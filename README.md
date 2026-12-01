@@ -121,7 +121,6 @@ The repository is the add-on itself: the files at the top level are what Anki lo
 __init__.py, *.py   the add-on (Python, PyQt6)
 web/                pages, styles and scripts shown inside Anki
 config.json/.md     default settings and their documentation
-site/               the official website (Cloudflare Pages), free downloads, optional donation/promo backend
 docs/               the full guide and screenshots
 tools/              build and release helpers
 tests/              unit tests that run without Anki

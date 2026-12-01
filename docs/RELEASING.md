@@ -8,7 +8,7 @@ Lumen finds new versions on its GitHub release page, and that address is built i
    `git init`, `git add .`, `git commit -m "Lumen 1.1.0"`, `git branch -M main`,
    `git remote add origin https://github.com/OWNER/REPO.git`, `git push -u origin main`.
    (`.gitignore` already leaves out your own settings, `user_files/` and `dist/`.)
-2. **Point Lumen at it:** `python3 tools/set_repo.py OWNER/REPO`, with your GitHub name and the repository's name. It fills in updater.py, the homepage in manifest.json, and the links in README.md, docs/ and site/. Running it again is safe. It ends with any placeholder still left: fill it in with `--site https://YOUR-SITE` (once the site is live) or `--ankiweb CODE` (only with an AnkiWeb listing), or delete that row.
+2. **Point Lumen at it:** `python3 tools/set_repo.py OWNER/REPO`, with your GitHub name and the repository's name. It fills in updater.py, the homepage in manifest.json, and the links in README.md and docs/. Running it again is safe. It ends with any placeholder still left: fill it in with `--site https://YOUR-SITE` (once the site is live) or `--ankiweb CODE` (only with an AnkiWeb listing), or delete that row.
 3. **Commit and push** what set_repo changed.
 4. **Build:** `python3 tools/build.py`. It checks everything first (no keys or settings, every file Lumen needs, no em or en dashes, pyflakes, Python 3.9). It must not show the "can't find updates" warning any more.
 5. **Publish a release:** *Releases → Draft a new release*. Tag `v1.1.0` (manifest.json's `human_version` with a `v`), title `Lumen 1.1.0`, the 1.1.0 part of CHANGELOG.md as the notes, and attach `dist/lumen.ankiaddon` and `dist/lumen.ankiaddon.sha256`. Choose **Publish release**: Lumen ignores drafts and pre-releases. The *Release* workflow then builds the same package from the tag and attaches it again; it stops if updater.py names a different repository.
@@ -38,7 +38,7 @@ Run this once after creating the repository (see *Before you share with your cla
 python3 tools/set_repo.py OWNER/REPO
 ```
 
-Then, if you want the official website, set it up by following [`site/README.md`](../site/README.md): in free mode it is just Cloudflare Pages connected to the repository. Donations (a D1 database, Every.org, promo codes) are optional and can be turned on later.
+The official website is kept in its own repository, with its own README. Its download button always gives this repository's latest release, so publishing a release updates it too.
 
 **The repository's About box** (the ⚙ next to *About* on the repo page):
 - **Description** (GitHub allows 350 characters; this is 339): Anki, with AI built in. Ask in plain English to find any card, deck or tag and get things done. Explain opens ChatGPT, Claude, Google or OpenEvidence beside your card. A clean redesign, study games like Clozle, Party mode for your class, a phone remote and a Schedule window to postpone, catch up or cram. Free; keys stay on your computer.

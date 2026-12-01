@@ -32,7 +32,7 @@ The MIT License is compatible with these licenses: Lumen's files stay MIT, and A
 
 ## Images
 
-- **Misty pines** background (`web/bg/pines.jpg`, `docs/assets/pines.jpg`, `site/public/assets/pines.jpg`): photo by Kyle Glenn on [Unsplash](https://unsplash.com/photos/green-leafed-pine-trees-SrASYZZpyjw), used under the [Unsplash License](https://unsplash.com/license). The license allows free use, including commercial use and changes, with no permission needed. It does not allow selling the photo unaltered on its own or using it to build a competing photo service. Lumen does neither, so the photo can ship alongside Lumen's MIT-licensed code. The photo itself is not under the MIT License. Lumen credits it in the app too: in Customize → Appearance and in the welcome tour, wherever the theme is chosen.
+- **Misty pines** background (`web/bg/pines.jpg`, `docs/assets/pines.jpg`, and the official website): photo by Kyle Glenn on [Unsplash](https://unsplash.com/photos/green-leafed-pine-trees-SrASYZZpyjw), used under the [Unsplash License](https://unsplash.com/license). The license allows free use, including commercial use and changes, with no permission needed. It does not allow selling the photo unaltered on its own or using it to build a competing photo service. Lumen does neither, so the photo can ship alongside Lumen's MIT-licensed code. The photo itself is not under the MIT License. Lumen credits it in the app too: in Customize → Appearance and in the welcome tour, wherever the theme is chosen.
 - **Screenshots** in `docs/assets/` show Lumen running in Anki and are part of this project.
 
 ## Ideas and inspiration

@@ -9,7 +9,7 @@ It fills in:
   updater.py         GITHUB_REPO, so copies installed from a file find new releases
   manifest.json      homepage (Anki's View Add-on Page): your site, or the repository until you have one
   README.md, docs/   every YOUR-USERNAME/lumen link, the AnkiWeb code, the official site's address
-  site/              the website's GitHub links and wrangler.toml's GITHUB_REPO (the release the site serves)
+  site/              if the website lives in this repository: its GitHub links and wrangler.toml's GITHUB_REPO
 
 Running it again is safe: with the same arguments nothing changes, a new repository name replaces the old one
 everywhere, and a run without --site keeps the site you gave before. At the end it lists any placeholder still

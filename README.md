@@ -6,7 +6,7 @@
 
 Find anything, get answers and get things done in plain English, in a clean, refreshing interface. One add-on that does it all.
 
-[**Get Lumen**](https://github.com/LumenAddOn/lumen/releases/latest) · [Full guide](docs/GUIDE.md) · [What's new](CHANGELOG.md)
+[**Get Lumen**](https://lumen-site.lucksiri9.workers.dev) · [Full guide](docs/GUIDE.md) · [What's new](CHANGELOG.md)
 
 <img src="docs/assets/home.jpg" alt="Lumen's home screen over the Misty pines background: decks, today's goal, streak, retention and what's due" width="900">
 
@@ -20,13 +20,13 @@ It also gives every screen a clean, refreshing redesign, and packs in what usual
 
 | | |
 |---|---|
-| **Download** | [**lumen.ankiaddon**](https://github.com/LumenAddOn/lumen/releases/latest) on the release page |
+| **Download** | From the [**Lumen website**](https://lumen-site.lucksiri9.workers.dev), or [**lumen.ankiaddon**](https://github.com/LumenAddOn/lumen/releases/latest) on the release page (the same file) |
 | **From source** | Lumen is open source (MIT): build it yourself with `python3 tools/build.py` |
 | **Needs** | Anki **23.10.1 or newer**, the standard download from apps.ankiweb.net (tested on 23.10.1 and 26.09.4), on Windows, macOS or Linux. Anki's older Qt5 download isn't supported: Lumen shows a note and stays off. Cram needs 23.12 or newer |
 
 ### Install in three steps
 
-1. Get **`lumen.ankiaddon`** from the [release page](https://github.com/LumenAddOn/lumen/releases/latest).
+1. Get **`lumen.ankiaddon`** from the [Lumen website](https://lumen-site.lucksiri9.workers.dev) or the [release page](https://github.com/LumenAddOn/lumen/releases/latest).
 2. Double-click it, or in Anki choose *Tools → Add-ons → Install from file…* and pick it.
 3. Restart Anki. The welcome tour asks five quick things (how your assistant looks, a theme, AI if you want it, your Explain sites, your name), then your assistant shows you around, if you'd like.
 

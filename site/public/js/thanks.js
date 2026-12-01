@@ -48,7 +48,9 @@
   }
 
   function ready(fn) { if (doc.readyState !== "loading") fn(); else doc.addEventListener("DOMContentLoaded", fn); }
-  ready(() => {
+  ready(() => L.config.then((cfg) => {
+    // free mode: nothing to wait for, so this page just leads to the download
+    if (cfg.mode === "free" && !cfg.auto && !L.params.has("demo")) { location.replace("/#get"); return; }
     if (window.LumenAvatars) $(".buddy-slot").innerHTML = window.LumenAvatars.wrap("pip", 104, "alive");
     const order = (L.params.get("order") || "").trim();
     if (L.params.has("demo")) {   // preview without the backend: confirmed after a moment
@@ -59,5 +61,5 @@
     if (!/^[A-Za-z0-9_-]{4,128}$/.test(order)) { show("missing"); return; }
     $("#again").addEventListener("click", () => start(order));
     start(order);
-  });
+  }));
 })();

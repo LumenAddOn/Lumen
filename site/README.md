@@ -2,7 +2,9 @@
 
 The official site for Lumen (Anki, with AI built in: one add-on that does it all): one **Cloudflare Pages** project with static pages and a small backend (Pages Functions).
 
-Getting Lumen from this site takes either a **$3 donation to a charity through [Every.org](https://www.every.org)** or a **promo code**. The money goes straight from the donor to the charity through Every.org; this site never sees card details or holds funds. Lumen is still free, MIT-licensed software: its source code and GitHub releases stay public. The site is the official, convenient way to get it, and the donation supports a good cause.
+The site starts in **free mode**: **Get Lumen** downloads the latest GitHub release, with no donation, no database and no secrets to set up. See [Quick start: free mode](#quick-start-free-mode).
+
+Later you can turn on **donations**: getting Lumen from the site then takes either a **$3 donation to a charity through [Every.org](https://www.every.org)** or a **promo code**. The money goes straight from the donor to the charity through Every.org; this site never sees card details or holds funds. Lumen is still free, MIT-licensed software: its source code and GitHub releases stay public. See [Turning donations on](#turning-donations-on).
 
 ```
 site/
@@ -21,6 +23,10 @@ site/
 
 ## How it works
 
+**Free mode** (`VERIFY_MODE = "free"`, the default): **Get Lumen** opens a sheet with a **Download Lumen** button. It points at `/download`, which redirects to `https://github.com/<GITHUB_REPO>/releases/latest/download/lumen.ankiaddon`, so the download is always the newest release. `/api/config` answers `"mode":"free"`; every other `/api` path is a 404, and the thanks page just leads back to the download. The donation copy on the page (the Give back section, the donation questions, the price) stays hidden.
+
+**With donations on** (`"webhook"` or `"honor"`):
+
 1. The visitor clicks **Get Lumen**. The page calls `POST /api/order` and gets an order id and an Every.org donate link that carries the order id.
 2. They donate on every.org. Every.org sends them back to `/thanks.html?order=<id>`.
 3. **Webhook mode** (default): Every.org calls `POST /api/everyorg/<WEBHOOK_PATH_SECRET>` about the donation. The order is marked paid and the donation counted in the stats only if the donation went to **your** charity (`EVERYORG_SLUG`), is in USD, is complete (when the webhook gives a status), is at least the price, and the order exists. Each donation is counted once, however often the webhook is replayed.
@@ -37,17 +43,30 @@ Webhook-mode deployments ignore orders that only an honour-mode deployment marke
 
 | Method and path | Answer |
 |---|---|
-| `GET /api/config` | `{"price":3,"currency":"USD","charity":{"name","url","slug"},"mode":"webhook"\|"honor","stats":true\|false}` |
+| `GET /api/config` | `{"price":3,"currency":"USD","charity":{"name","url","slug"},"mode":"webhook"\|"honor"\|"free","stats":true\|false}`, plus `"download":"/download"` in free mode |
 | `POST /api/order` (no body) | `200 {"order","url"}` · `429 {"error"}` |
 | `GET /api/status?order=<id>` | `{"status":"pending"\|"paid"\|"expired"}`, plus `"download"` when paid (`"expired"` too once a paid order has made 10 links) · `400` bad id · `429` |
 | `POST /api/redeem` `{"code"}` | `200 {"download"}` · `400 {"error":"That code isn't valid."}` · `429 {"error":"Too many tries. Try again in a few minutes."}` · `413` over 2 KB · `415` not JSON |
+| `GET /download` (free mode) | `302` to the latest release's `lumen.ankiaddon`; no token needed |
 | `GET /download?t=<token>` | the file (`Content-Disposition: attachment; filename="lumen.ankiaddon"`) · `410` friendly page if expired, used up or invalid · `502` page if GitHub is down (doesn't use up the link). `HEAD` checks the link and returns the same headers without the file or using up a download. |
 | `POST /api/everyorg/<secret>` | Every.org's webhook. `200` for any well-formed call to the right secret path (`"result"` says whether it unlocked anything) · `404` wrong secret or method · `400` bad JSON |
 | `GET /api/stats` | `{"donations":n,"dollars":x}`: verified webhook donations only, cached about 60 s |
 
 Every API response has `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. There are no CORS headers, and `POST` requests from other origins are refused (403).
 
-## Deploy
+## Quick start: free mode
+
+All you need is a Cloudflare account (the free plan works). Nothing to install, no database, no secrets.
+
+1. In the Cloudflare dashboard: *Workers & Pages → Create → Pages → Connect to Git* (it may say *Import an existing Git repository*). Let Cloudflare's GitHub app see the Lumen repository and pick it.
+2. Set **Project name** `lumen-site`, **Production branch** `main`, **Framework preset** None, **Build command** empty, **Build output directory** `public`, and under *Root directory (advanced)* `site`. Then **Save and Deploy**.
+3. After a minute the site is live at `https://lumen-site.pages.dev` (or the name Cloudflare gives you if that one is taken). Every push to `main` redeploys it.
+
+The download button always gives the newest GitHub release, so publishing a release is all it takes to update it.
+
+## Turning donations on
+
+Follow the steps below, set `VERIFY_MODE` to `"webhook"` (or `"honor"` for a short while, see above), uncomment the `[[d1_databases]]` block, and push. If the site is already connected to Git, skip the *Create the Pages project* step.
 
 You need a Cloudflare account (the free plan works) and Node.js 18 or newer for `npx wrangler`. Run the commands below from the `site/` folder.
 
@@ -58,7 +77,7 @@ npx wrangler login
 npx wrangler d1 create lumen-site
 ```
 
-Copy the `database_id` it prints into `wrangler.toml` under `[[d1_databases]]` (replace `REPLACE_WITH_YOUR_D1_DATABASE_ID`). The tables are created automatically the first time the site uses the database; there is no migration to run.
+Copy the `database_id` it prints into `wrangler.toml` under `[[d1_databases]]` (replace `REPLACE_WITH_YOUR_D1_DATABASE_ID`) and uncomment that block. The tables are created automatically the first time the site uses the database; there is no migration to run.
 
 (Recommended: also run `npx wrangler d1 create lumen-site-preview` and uncomment the `[env.preview]` block in `wrangler.toml`, so preview deployments of other branches get their own database. See [Preview deployments](#preview-deployments).)
 
@@ -71,7 +90,7 @@ Copy the `database_id` it prints into `wrangler.toml` under `[[d1_databases]]` (
 | `PRICE_USD` | The donation, in dollars (`"3"`). It is both the suggested and the minimum amount. |
 | `CHARITY_NAME`, `CHARITY_URL` | Shown on the site. |
 | `EVERYORG_SLUG` | The charity's Every.org slug: the last part of `https://www.every.org/<slug>`. |
-| `VERIFY_MODE` | `"webhook"` (default) or `"honor"` (see above). |
+| `VERIFY_MODE` | `"free"` (no donations), `"webhook"` or `"honor"` (see above). Unset means `"webhook"`. |
 
 Keep `name = "lumen-site"` or change it; it is the Pages project name used by the commands below.
 
@@ -212,5 +231,6 @@ The suite starts everything itself: a local stand-in for GitHub (through the tes
 - **Honour mode can't verify anything.** Use it only as a stopgap, then [leave it properly](#leaving-honour-mode).
 - **Webhook checks depend on Every.org's field names**, which must be confirmed against their docs (step 5). Until the recipient field is right, donations won't unlock anything (the safe failure).
 - **Stats** count each verified donation once (by Every.org charge id), are cached for about a minute, and ignore amounts over $100,000 as bogus.
-- **Lumen stays free and open source.** The site's donation step is a friendly default, not DRM: the same add-on is on GitHub under the MIT license.
+- **Lumen stays free and open source.** With donations on, the donation step is a friendly default, not DRM: the same add-on is on GitHub under the MIT license.
+- **The page is written for free mode first.** With donations on, the donation copy appears once `/api/config` answers (a moment after the page loads).
 - Donations to the charity are made on every.org under Every.org's terms; refunds and receipts are handled by Every.org.

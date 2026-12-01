@@ -6,9 +6,10 @@
 //
 // The suite starts everything it needs and cleans up after itself:
 //   - a tiny local "GitHub" serving a fake lumen.ankiaddon behind a redirect (ASSET_URL),
-//   - `wrangler pages dev` twice (VERIFY_MODE=webhook and VERIFY_MODE=honor), each in a temp
+//   - `wrangler pages dev` three times (VERIFY_MODE=webhook, honor and free), each in a temp
 //     folder with a symlink to ./functions, a throwaway public dir, a fresh local D1, and test
-//     secrets passed as --binding. Nothing is written to the repo or to site/public.
+//     secrets passed as --binding (free mode gets no D1 and no secrets, as in production).
+//     Nothing is written to the repo or to site/public.
 // Rate limits are per CF-Connecting-IP, which local dev lets us set, so each test uses its
 // own fake IP.
 
@@ -59,7 +60,7 @@ function wranglerCommand() {
 const children = [];
 const tempDirs = [];
 
-async function startPages(vars) {
+async function startPages(vars, { d1 = true } = {}) {
   const dir = mkdtempSync(join(process.env.LUMEN_TEST_TMP || tmpdir(), "lumen-site-test-"));
   tempDirs.push(dir);
   symlinkSync(join(SITE, "functions"), join(dir, "functions"), "dir");
@@ -71,7 +72,7 @@ async function startPages(vars) {
   const args = [
     ...pre, "pages", "dev", join(dir, "public"),
     "--port", String(port), "--ip", "127.0.0.1", "--inspector-port", String(inspectorPort),
-    "--d1", "LUMEN_DB", "--persist-to", join(dir, "state"),
+    ...(d1 ? ["--d1", "LUMEN_DB"] : []), "--persist-to", join(dir, "state"),
     "--compatibility-date", "2025-09-01",
     "--show-interactive-dev-session=false",
   ];
@@ -123,6 +124,8 @@ let assetHits = 0;
 let assetServer;
 let W; // webhook-mode client
 let H; // honor-mode client
+let F; // free-mode client (no D1, no secrets)
+let assetUrl;
 
 before(async () => {
   assetServer = createServer((req, res) => {
@@ -137,7 +140,7 @@ before(async () => {
     res.writeHead(404).end();
   });
   await new Promise((r) => assetServer.listen(0, "127.0.0.1", r));
-  const assetUrl = `http://127.0.0.1:${assetServer.address().port}/releases/latest/download/lumen.ankiaddon`;
+  assetUrl = `http://127.0.0.1:${assetServer.address().port}/releases/latest/download/lumen.ankiaddon`;
 
   const common = {
     SITE_URL,
@@ -155,6 +158,7 @@ before(async () => {
   };
   W = client(await startPages({ ...common, VERIFY_MODE: "webhook" }));
   H = client(await startPages({ ...common, VERIFY_MODE: "honor" }));
+  F = client(await startPages({ SITE_URL, GITHUB_REPO: "example/lumen", ASSET_URL: assetUrl, VERIFY_MODE: "free" }, { d1: false }));
 });
 
 after(() => {
@@ -554,5 +558,45 @@ describe("honor mode", () => {
     assert.deepEqual((await H("/api/stats")).data, { donations: 0, dollars: 0 });
     // An honour-mode link is useless on a webhook-mode deployment, even with the same TOKEN_SECRET.
     assert.equal((await W(r.data.download, { ip: freshIp() })).status, 410);
+  });
+});
+
+describe("free mode", () => {
+  test("config says free and where to download, with no database or secrets", async () => {
+    const r = await F("/api/config");
+    assert.equal(r.status, 200);
+    assert.equal(r.data.mode, "free");
+    assert.equal(r.data.stats, false);
+    assert.equal(r.data.download, "/download");
+    assert.equal(r.headers.get("cache-control"), "no-store");
+  });
+
+  test("every donation, code and stats endpoint is off", async () => {
+    const calls = [
+      ["/api/order", "POST"],
+      ["/api/status?order=abcd1234", "GET"],
+      ["/api/redeem", "POST", { code: "FREEFOREVER" }],
+      ["/api/stats", "GET"],
+      [`/api/everyorg/${WEBHOOK_SECRET}`, "POST", { partnerDonationId: "abcd1234", amount: "3.00", ...TO }],
+    ];
+    for (const [path, method, json] of calls) {
+      const r = await F(path, { method, json, ip: freshIp() });
+      assert.equal(r.status, 404, path);
+      assert.deepEqual(r.data, { error: "Not found." }, path);
+      assert.equal(r.headers.get("x-content-type-options"), "nosniff", path);
+    }
+  });
+
+  test("/download sends the browser to the latest release's file, no token needed", async () => {
+    for (const path of ["/download", "/download?t=anything"]) {
+      const r = await F(path);
+      assert.equal(r.status, 302, path);
+      assert.equal(r.headers.get("location"), assetUrl, path);
+      assert.equal(r.headers.get("cache-control"), "no-store", path);
+    }
+    const head = await F("/download", { method: "HEAD" });
+    assert.equal(head.status, 302);
+    assert.equal(head.headers.get("location"), assetUrl);
+    assert.equal((await F("/download", { method: "POST" })).status, 405);
   });
 });

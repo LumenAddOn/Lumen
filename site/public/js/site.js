@@ -56,6 +56,7 @@
   const params = new URLSearchParams(location.search);
   const DEMO_CONFIG = { price: 3, currency: "USD", charity: { name: "Your charity", url: "", slug: "" }, mode: "honor", stats: false };
   const REPO = "LumenAddOn/lumen";
+  const GH_FILE = "https://github.com/" + REPO + "/releases/latest/download/lumen.ankiaddon";
 
   async function api(path, opt) {
     opt = opt || {};
@@ -77,7 +78,8 @@
     if (params.has("demo")) return Object.assign({ demo: true }, DEMO_CONFIG);
     const r = await api("/api/config", { timeout: 5000 });
     const d = r.data;
-    if (!r.ok || typeof d.price !== "number" || !d.charity || !d.charity.name) return Object.assign({ demo: true, auto: true }, DEMO_CONFIG);
+    // no backend answering (a static preview, or an outage): the free download from GitHub
+    if (!r.ok || typeof d.price !== "number" || !d.charity || !d.charity.name) return { price: 3, currency: "USD", charity: { name: "", url: "", slug: "" }, mode: "free", stats: false, download: GH_FILE, auto: true };
     return d;
   })();
 
@@ -98,6 +100,7 @@
       else { a.removeAttribute("href"); }
     });
     if (cfg.demo) root.classList.add("demo");
+    root.classList.toggle("paid", cfg.mode !== "free");
   });
 
   /* ---------------------------------------------------------------- reveals: rise out of a soft blur */
@@ -299,15 +302,27 @@
       onClose() { if (location.hash === "#get") history.replaceState(null, "", location.pathname + location.search); },
     });
     let cfg = DEMO_CONFIG;
-    configReady.then((c) => { cfg = c; if (c.demo) $$(".demo-tag", el).forEach((t) => (t.hidden = false)); });
+    configReady.then((c) => {
+      cfg = c;
+      if (c.demo) $$(".demo-tag", el).forEach((t) => (t.hidden = false));
+      if (c.mode === "free") {   // no donation: the sheet is just the download and how to install it
+        const ok = typeof c.download === "string" && (c.download === "/download" || c.download.indexOf("https://github.com/") === 0);
+        v.dl.href = ok ? c.download : GH_FILE;
+        $(".done-title", el).textContent = "Get Lumen";
+        v.main.hidden = true;
+        v.done.hidden = false;
+      }
+    });
+    // open once the mode is known, so the sheet never starts on the wrong view
+    const openGet = (t) => configReady.then(() => { if (!sheet.isOpen()) sheet.open(t); });
 
     doc.addEventListener("click", (e) => {
       const t = e.target.closest("[data-get]");
       if (!t) return;
       e.preventDefault();
-      sheet.open(t);
+      if (sheet.isOpen()) sheet.open(t); else openGet(t);
     });
-    const fromHash = () => { if (location.hash === "#get" && !sheet.isOpen()) sheet.open($(".nav [data-get]")); };
+    const fromHash = () => { if (location.hash === "#get" && !sheet.isOpen()) openGet($(".nav [data-get]")); };
     addEventListener("hashchange", fromHash);
     if (location.hash === "#get") requestAnimationFrame(fromHash);
 
@@ -362,7 +377,7 @@
       let r;
       if (cfg.demo) {
         await new Promise((res) => setTimeout(res, 500));
-        r = code.toUpperCase() === "DEMO" ? { ok: true, data: { download: "https://github.com/" + REPO + "/releases/latest/download/lumen.ankiaddon" } } : { ok: false, status: 400, data: { error: "That code isn't valid. (In preview mode, try DEMO.)" } };
+        r = code.toUpperCase() === "DEMO" ? { ok: true, data: { download: GH_FILE } } : { ok: false, status: 400, data: { error: "That code isn't valid. (In preview mode, try DEMO.)" } };
       } else r = await api("/api/redeem", { method: "POST", json: { code } });
       busy(v.apply, false);
       if (r.ok && typeof r.data.download === "string" && /^(\/download\?|https:\/\/github\.com\/)/.test(r.data.download)) {
@@ -394,7 +409,7 @@
       return id;
     }
     function checkPending() {
-      if (!v.resume) return;
+      if (!v.resume || cfg.mode === "free") return;
       const id = cfg.demo ? null : pendingOrder();
       if (!id) { v.resume.hidden = true; return; }
       v.resumeLink.href = "/thanks.html?order=" + encodeURIComponent(id);

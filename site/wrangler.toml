@@ -1,10 +1,14 @@
 # Cloudflare Pages project for the official Lumen website (static site + Pages Functions).
 # Static files: ./public    Functions: ./functions    Guide: ./README.md
 #
-# Secrets are NOT set here. Set them with `npx wrangler pages secret put NAME` or in the
-# dashboard (Settings > Variables and Secrets): WEBHOOK_PATH_SECRET, TOKEN_SECRET and
-# PROMO_CODES. EVERYORG_WEBHOOK_TOKEN (optional) is not really secret: it goes into every
-# visitor's donate link. Set it either way.
+# The site starts in free mode (VERIFY_MODE = "free"): no donations, no database and no
+# secrets; Get Lumen downloads the latest GitHub release. To ask for donations later, follow
+# README.md, "Turning donations on".
+#
+# Secrets are NOT set here. With donations on, set them with `npx wrangler pages secret put
+# NAME` or in the dashboard (Settings > Variables and Secrets): WEBHOOK_PATH_SECRET,
+# TOKEN_SECRET and PROMO_CODES. EVERYORG_WEBHOOK_TOKEN (optional) is not really secret: it
+# goes into every visitor's donate link. Set it either way.
 #
 # Note: once a Pages project has a wrangler.toml, this file is the source of truth for
 # [vars] and bindings; dashboard edits to them are overwritten on the next deploy.
@@ -25,19 +29,22 @@ PRICE_USD = "3"
 CHARITY_NAME = "Your charity"
 CHARITY_URL = "https://www.every.org/"
 EVERYORG_SLUG = "your-charity-slug"
+# "free":    no donations. Get Lumen downloads the latest GitHub release; the charity and
+#            price settings above are unused, and no database or secrets are needed.
 # "webhook": a download unlocks only when Every.org's webhook confirms the donation.
 # "honor":   no webhook; an order counts as paid 20 s after it starts (honour system,
 #            anyone patient can skip donating). Use only until the webhook is set up, and
 #            delete the honour-mode deployments afterwards (README, "Leaving honour mode").
-VERIFY_MODE = "webhook"
+# "webhook" and "honor" need the D1 database below (uncomment it) and the secrets.
+VERIFY_MODE = "free"
 
 # D1 database for orders, download counters, promo-code use counts, rate limits and stats.
-# Create it with `npx wrangler d1 create lumen-site` and paste the database_id below.
-# The tables are created automatically on first use.
-[[d1_databases]]
-binding = "LUMEN_DB"
-database_name = "lumen-site"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+# Needed only with donations on. Create it with `npx wrangler d1 create lumen-site`, paste
+# the database_id below and uncomment the block. The tables are created on first use.
+# [[d1_databases]]
+# binding = "LUMEN_DB"
+# database_name = "lumen-site"
+# database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
 
 # Optional but recommended: give preview deployments (branches other than production) their
 # own database so they never touch production data. Create a second database with
@@ -51,7 +58,7 @@ database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
 # CHARITY_NAME = "Your charity"
 # CHARITY_URL = "https://www.every.org/"
 # EVERYORG_SLUG = "your-charity-slug"
-# VERIFY_MODE = "webhook"
+# VERIFY_MODE = "free"
 #
 # [[env.preview.d1_databases]]
 # binding = "LUMEN_DB"

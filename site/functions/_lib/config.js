@@ -24,7 +24,9 @@ export function getConfig(env, request) {
   const priceRaw = Number.parseFloat(env.PRICE_USD ?? "3");
   const price = Number.isFinite(priceRaw) && priceRaw > 0 && priceRaw <= 10000 ? Math.round(priceRaw * 100) / 100 : 3;
 
-  const mode = String(env.VERIFY_MODE || "webhook").toLowerCase() === "honor" ? "honor" : "webhook";
+  // "free": no donations; downloads go straight to the latest GitHub release (no D1, no secrets).
+  const want = String(env.VERIFY_MODE || "webhook").trim().toLowerCase();
+  const mode = want === "free" || want === "honor" ? want : "webhook";
 
   // SITE_URL is where Every.org sends visitors back to. Empty (the default) means this
   // request's own origin, which Cloudflare sets, so it is always the site being visited.
@@ -59,6 +61,7 @@ export function getConfig(env, request) {
 // links made by an honour-mode deployment (an old one, or a preview) never work on a
 // webhook-mode deployment, even with the same TOKEN_SECRET.
 export function tokenSecret(env) {
+  if (getConfig(env).mode === "free") throw new Error("free mode makes no download links");
   const s = env.TOKEN_SECRET;
   if (typeof s !== "string" || s.length < 32) throw new Error("TOKEN_SECRET is missing or shorter than 32 characters");
   return `${s}\u0000lumen-download-v2:${getConfig(env).mode}`;

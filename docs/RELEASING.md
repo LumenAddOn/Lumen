@@ -38,7 +38,7 @@ Run this once after creating the repository (see *Before you share with your cla
 python3 tools/set_repo.py OWNER/REPO
 ```
 
-Then, if you want the official website and its donation flow, set them up by following [`site/README.md`](../site/README.md) (Cloudflare Pages, a D1 database, Every.org, promo codes).
+Then, if you want the official website, set it up by following [`site/README.md`](../site/README.md): in free mode it is just Cloudflare Pages connected to the repository. Donations (a D1 database, Every.org, promo codes) are optional and can be turned on later.
 
 **The repository's About box** (the ⚙ next to *About* on the repo page):
 - **Description** (GitHub allows 350 characters; this is 339): Anki, with AI built in. Ask in plain English to find any card, deck or tag and get things done. Explain opens ChatGPT, Claude, Google or OpenEvidence beside your card. A clean redesign, study games like Clozle, Party mode for your class, a phone remote and a Schedule window to postpone, catch up or cram. Free; keys stay on your computer.

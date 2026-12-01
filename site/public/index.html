@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lumen for Anki</title>
-<meta name="description" content="Anki, with AI built in. Find anything, get answers and get things done in plain English, in a clean, refreshing interface. One free, open-source add-on that does it all, for Anki on Windows, macOS and Linux. The official download is a $3 donation to charity.">
+<meta name="description" content="Anki, with AI built in. Find anything, get answers and get things done in plain English, in a clean, refreshing interface. One free, open-source add-on that does it all, for Anki on Windows, macOS and Linux.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Lumen for Anki">
 <meta property="og:description" content="Anki, with AI built in. Find anything, get answers and get things done in plain English. One add-on that does it all.">
@@ -40,7 +40,7 @@
     <a class="l" href="#everything">All in one</a>
     <a class="l" href="#buddy">Assistant</a>
     <a class="l" href="#privacy">Privacy</a>
-    <a class="l" href="#give">Give back</a>
+    <a class="l paid-only" href="#give">Give back</a>
     <a class="l" href="#faq">FAQ</a>
     <a class="btn pri" href="#get" data-get>Get Lumen</a>
   </div>
@@ -61,7 +61,7 @@
       <a class="btn pri big" href="#get" data-get>Get Lumen</a>
       <a class="btn glass big" href="#watch" data-watch><svg aria-hidden="true"><use href="#i-play"/></svg>Watch it</a>
     </div>
-    <p class="meta stage"><span>A <span data-price>$3</span> gift to charity</span><span class="dot" aria-hidden="true"> &middot; </span><span>Windows, macOS and Linux</span><span class="dot" aria-hidden="true"> &middot; </span><span>Anki 23.10.1 or newer</span></p>
+    <p class="meta stage"><span class="free-only">Free and open source</span><span class="paid-only">A <span data-price>$3</span> gift to charity</span><span class="dot" aria-hidden="true"> &middot; </span><span>Windows, macOS and Linux</span><span class="dot" aria-hidden="true"> &middot; </span><span>Anki 23.10.1 or newer</span></p>
   </div>
 </header>
 
@@ -323,7 +323,8 @@
         <article class="card rise">
           <div class="num">1</div>
           <h3>Get Lumen</h3>
-          <p>Donate to charity, or use a code.</p>
+          <p class="free-only">Free, right here. No account needed.</p>
+          <p class="paid-only">Donate to charity, or use a code.</p>
           <p><a href="#get" data-get class="arrow">Get Lumen</a></p>
         </article>
         <article class="card rise" style="--d:.06s">
@@ -341,7 +342,7 @@
   </section>
 
   <!-- give back -->
-  <section class="sec" id="give" aria-labelledby="give-title">
+  <section class="sec paid-only" id="give" aria-labelledby="give-title">
     <div class="wrap">
       <div class="give rise">
         <img class="bg" src="/assets/pines.jpg" width="2000" height="1333" alt="" loading="lazy" decoding="async">
@@ -359,15 +360,19 @@
     <div class="wrap">
       <div class="sec-head rise"><h2 id="faq-title">Questions, answered.</h2></div>
       <div class="faq rise">
-        <details>
+        <details class="free-only">
+          <summary>Is it really free?</summary>
+          <p>Yes. Lumen is free and open source under the MIT license. You can also <a href="https://github.com/LumenAddOn/lumen">build it yourself from GitHub</a>.</p>
+        </details>
+        <details class="paid-only">
           <summary>Why a donation?</summary>
           <p>Lumen is free and MIT open source, so the official download asks you to do a little good instead. You can also <a href="https://github.com/LumenAddOn/lumen">build it yourself from GitHub</a>.</p>
         </details>
-        <details>
+        <details class="paid-only">
           <summary>Where does my money go?</summary>
           <p>To <span data-charity>Your charity</span>, through Every.org, which emails you a receipt for your records.</p>
         </details>
-        <details>
+        <details class="paid-only">
           <summary>I have a code. How do I use it?</summary>
           <p>Press <a href="#get" data-get>Get Lumen</a>, then <b>Have a code?</b>, type it in and press <b>Apply</b>.</p>
         </details>
@@ -411,7 +416,7 @@
     </div>
     <p>Lumen is an independent project, not affiliated with or endorsed by Anki, AnkiWeb, or any AI provider or study resource it mentions. Their names belong to their owners.</p>
     <p>Misty pines background: photo by Kyle Glenn on <a href="https://unsplash.com/photos/green-leafed-pine-trees-SrASYZZpyjw">Unsplash</a>, used under the <a href="https://unsplash.com/license">Unsplash License</a>. Thank you, Kyle.</p>
-    <p>Donations are handled by Every.org and go to <span data-charity>Your charity</span>. Made with care for students who live in Anki. &copy; <span data-year>2026</span> Lumen.</p>
+    <p><span class="paid-only">Donations are handled by Every.org and go to <span data-charity>Your charity</span>. </span>Made with care for students who live in Anki. &copy; <span data-year>2026</span> Lumen.</p>
   </div>
 </footer>
 
@@ -447,15 +452,18 @@
           <a class="src" href="https://github.com/LumenAddOn/lumen">Build it yourself from source on GitHub</a></p>
       </div>
       <div class="view-done done-view" hidden>
-        <div class="check" aria-hidden="true"><svg><use href="#i-check"/></svg></div>
+        <div class="check paid-only" aria-hidden="true"><svg><use href="#i-check"/></svg></div>
+        <span class="app free-only" aria-hidden="true"><svg><use href="#i-pip"/></svg></span>
         <h2 class="done-title">You're all set.</h2>
-        <p>Here's your copy of Lumen.</p>
+        <p class="paid-only">Here's your copy of Lumen.</p>
+        <p class="free-only">Free and open source, for Anki 23.10.1 or newer on Windows, macOS and Linux.</p>
         <a class="btn pri big wide" id="dl-link" href="#" download="lumen.ankiaddon"><svg aria-hidden="true"><use href="#i-down"/></svg>Download Lumen</a>
         <ol class="steps">
           <li><b>Double-click</b> lumen.ankiaddon, or in Anki choose Tools → Add-ons → Install from file…</li>
           <li><b>Restart Anki.</b></li>
           <li>A one-minute <b>welcome tour</b> sets everything up.</li>
         </ol>
+        <p class="honest free-only"><a class="src" href="https://github.com/LumenAddOn/lumen">Source code on GitHub</a></p>
       </div>
     </div>
   </div>

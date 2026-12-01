@@ -1,4 +1,5 @@
 // GET /download?t=<token> -> streams lumen.ankiaddon from the latest GitHub release.
+// In free mode (VERIFY_MODE = "free") it needs no token and redirects to that file instead.
 // A token is valid for 1 hour and at most 5 downloads (D1 counter dl:<nonce>).
 // HEAD checks the token and answers with the download's headers (or the 410 page's), without
 // fetching the file or using up a download, for link checkers and `curl -I`.
@@ -40,6 +41,12 @@ async function handle({ request, env }) {
     return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD", ...SECURITY_HEADERS } });
   }
 
+  // Free mode: no donation, no token. Send the browser to the latest release's file.
+  const cfg = getConfig(env, request);
+  if (cfg.mode === "free") {
+    return new Response(null, { status: 302, headers: { ...SECURITY_HEADERS, Location: cfg.assetUrl } });
+  }
+
   const token = new URL(request.url).searchParams.get("t");
   const payload = await verifyToken(env, token);
   if (!payload) return gone();
@@ -55,7 +62,7 @@ async function handle({ request, env }) {
   // Take one of the token's downloads atomically; give it back if GitHub fails.
   if ((await bump(env, key, MAX_DOWNLOADS_PER_TOKEN, TOKEN_TTL_SECONDS * 2)) === null) return gone();
 
-  const { assetUrl } = getConfig(env, request);
+  const { assetUrl } = cfg;
   let upstream;
   try {
     upstream = await fetch(assetUrl, { redirect: "follow", headers: { "User-Agent": "lumen-site" } });

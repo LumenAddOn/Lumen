@@ -1,0 +1,46 @@
+# On every push and pull request: the tests pass, the code is clean, and the package builds.
+# Twice: on Python 3.9, what Anki 23.10.1 to 24.11 ship (Lumen's oldest supported Anki), and on a current Python.
+name: Check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    # Pinned: ubuntu-latest is Ubuntu 26.04, which has no Python 3.9 to install (setup-python offers 3.9 up to 24.04).
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Compiles on this Python
+        run: python -m py_compile *.py tools/*.py tests/*.py
+
+      - name: Lint Python
+        run: |
+          python -m pip install --quiet pyflakes
+          python -m pyflakes *.py tools/*.py tests/*.py
+
+      - name: Check JavaScript syntax
+        run: for f in web/*.js web/*/*.js; do node --check "$f" || exit 1; done
+
+      - name: Tests
+        run: python tests/run.py
+
+      - name: JavaScript tests
+        run: python tools/js_tests.py
+
+      - name: Build
+        run: python tools/build.py

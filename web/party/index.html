@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1013" media="(prefers-color-scheme: dark)">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="icon" href="/icon-180.png">
+<link rel="stylesheet" href="/party.css">
+<title>Lumen party</title>
+</head>
+<body data-screen="s-connecting">
+<div id="say" class="sr" role="status" aria-live="polite"></div>
+<div id="tbar" class="tbar" aria-hidden="true"><span id="tfill"></span></div>
+<div id="recon" class="recon glass" role="status" hidden><span class="dotspin" aria-hidden="true"></span>Reconnecting&hellip;</div>
+
+<section id="s-connecting" class="center">
+  <div class="spinner" aria-hidden="true"></div>
+  <p class="muted">Connecting to the party&hellip;</p>
+</section>
+
+<section id="s-join" class="center" hidden>
+  <form id="join-form" class="panel" novalidate>
+    <div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><circle cx="16.8" cy="9" r="2.6"/><path d="M16.5 14.2c2.4.2 4 1.9 4.5 4.8"/></svg></div>
+    <h1>Join the party</h1>
+    <div id="code-box" class="field" hidden>
+      <label for="code-in">Room code</label>
+      <input id="code-in" name="code" inputmode="numeric" autocomplete="one-time-code" autocapitalize="off" autocorrect="off" spellcheck="false"
+             maxlength="9" placeholder="000 000" aria-describedby="code-help code-err">
+      <p id="code-help" class="help">The 6 numbers on the host&rsquo;s screen.</p>
+      <p id="code-err" class="err" hidden></p>
+    </div>
+    <div class="field">
+      <label for="name-in">Your name</label>
+      <input id="name-in" name="name" maxlength="16" autocomplete="nickname" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go"
+             placeholder="Name" aria-describedby="name-err">
+      <p id="name-err" class="err" hidden></p>
+    </div>
+    <button id="join-go" class="primary" type="submit">Join</button>
+    <p class="fine">Your name and answers stay on this network and are forgotten when the party ends. No account, no app.</p>
+  </form>
+</section>
+
+<section id="s-wait" class="center" hidden>
+  <div class="panel">
+    <div class="spinner" aria-hidden="true"></div>
+    <h2>Waiting for the host to let you in&hellip;</h2>
+    <button id="wait-cancel" class="secondary" type="button">Cancel</button>
+  </div>
+</section>
+
+<section id="s-lobby" class="center" hidden>
+  <div class="lobby">
+    <div id="lb-av" class="bigav" aria-hidden="true"></div>
+    <h1 id="lb-hi"></h1>
+    <p class="muted big">Waiting for the host to start&hellip;</p>
+    <p id="lb-n" class="count"></p>
+  </div>
+  <button id="lb-leave" class="linkbtn" type="button">Leave</button>
+</section>
+
+<section id="s-play" hidden>
+  <header class="phead">
+    <span id="ph-n" class="pn"></span>
+    <span id="ph-badge" class="badge"></span>
+    <span id="ph-secs" class="secs" aria-hidden="true"></span>
+  </header>
+  <main id="ph-stage" class="pstage">
+    <article id="ph-card" class="qcard"><div id="ph-q" class="qtext"></div></article>
+    <div id="ph-board" class="czb" hidden aria-label="Your guesses"></div>
+    <div id="ph-match" class="mtb" hidden></div>
+    <div id="ph-game" class="game" hidden></div>
+    <div id="ph-arena" class="arena-me" hidden>
+      <div id="ar-swatch" class="swatch" aria-hidden="true"></div>
+      <p id="ar-you" class="ar-you"></p>
+      <p id="ar-stat" class="ar-stat"></p>
+    </div>
+  </main>
+  <div id="ph-bottom" class="bottom">
+    <div id="ph-ready" class="ready" hidden><b id="ph-count">3</b><span id="ph-readyt">Get ready</span></div>
+    <form id="ph-type" class="typebox" novalidate hidden>
+      <label for="ans-in" class="sr" id="ans-label">Your answer</label>
+      <input id="ans-in" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" maxlength="120" placeholder="Type your answer">
+      <button id="ans-go" class="primary send" type="submit">Send</button>
+    </form>
+    <div id="ph-choices" class="choices" role="group" aria-label="Choices" hidden></div>
+    <div id="ph-tf" class="tf" role="group" aria-label="True or false" hidden>
+      <button type="button" class="tfb yes" data-c="0"><span class="tfi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>True</button>
+      <button type="button" class="tfb no" data-c="1"><span class="tfi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg></span>False</button>
+    </div>
+    <div id="ph-kb" class="keys" role="group" aria-label="Keyboard" hidden></div>
+    <div id="ph-pad" class="pad" role="group" aria-label="Steer your snake" hidden>
+      <button type="button" class="pk up" data-d="u" aria-label="Up"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
+      <button type="button" class="pk left" data-d="l" aria-label="Left"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+      <button type="button" class="pk right" data-d="r" aria-label="Right"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+      <button type="button" class="pk down" data-d="d" aria-label="Down"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    </div>
+    <p id="ph-line" class="pline" aria-live="polite" hidden></p>
+    <div id="ph-sent" class="sent" hidden>
+      <div class="sent-in"><span class="ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><b>Answer in</b></div>
+      <p id="ph-echo" class="echo"></p>
+      <p class="muted">Waiting for the others&hellip;</p>
+    </div>
+  </div>
+</section>
+
+<section id="s-res" hidden>
+  <main class="res">
+    <div id="rs-line" class="rline">
+      <span id="rs-icon" class="ricon" aria-hidden="true"></span>
+      <div><h1 id="rs-title"></h1><p id="rs-points" class="rpts"></p></div>
+    </div>
+    <div class="rcard">
+      <p class="lbl" id="rs-lbl">The answer</p>
+      <p id="rs-answer" class="ranswer"></p>
+      <p id="rs-yours" class="ryours" hidden></p>
+      <div id="rs-contest" class="cbox" hidden>
+        <button id="rs-cbtn" class="secondary cbtn" type="button">Contest my answer</button>
+        <p id="rs-cnote" class="cnote"></p>
+      </div>
+    </div>
+    <section id="rs-votes" class="votes" aria-label="Contests" hidden></section>
+    <p id="rs-streak" class="rstreak" hidden></p>
+    <p id="rs-place" class="rplace"></p>
+    <ol id="rs-top" class="top" aria-label="Leaderboard"></ol>
+  </main>
+</section>
+
+<section id="s-final" hidden>
+  <main class="fin">
+    <div id="fn-av" class="bigav" aria-hidden="true"></div>
+    <h1 id="fn-title"></h1>
+    <p id="fn-score" class="fscore"></p>
+    <ol id="fn-top" class="top" aria-label="Leaderboard"></ol>
+    <p class="muted">Thanks for playing</p>
+  </main>
+</section>
+
+<section id="s-msg" class="center" hidden>
+  <div class="panel">
+    <div id="msg-icon" class="mark" aria-hidden="true"></div>
+    <h1 id="msg-title"></h1>
+    <p id="msg-text" class="muted"></p>
+    <button id="msg-btn" class="primary" type="button" hidden></button>
+  </div>
+</section>
+
+<script src="/arcade.js"></script>
+<script src="/party.js"></script>
+</body>
+</html>

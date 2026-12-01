@@ -1,0 +1,44 @@
+/* the timer menu: a frosted sheet under the top-right Timer chip */
+.tm { position: fixed; top: 6px; z-index: 9993; width: 268px; padding: 18px 16px 14px; box-sizing: border-box; border-radius: 22px;
+  display: flex; flex-direction: column; align-items: center; gap: 14px; transform-origin: 85% 0; text-align: center;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif; color: var(--l-text, #1d1d1f);
+  background: var(--l-glass-thick, color-mix(in srgb, var(--l-surface-solid, #fff) 82%, transparent));
+  -webkit-backdrop-filter: var(--l-glass-blur-thick, blur(40px) saturate(190%)); backdrop-filter: var(--l-glass-blur-thick, blur(40px) saturate(190%));
+  border: 1px solid var(--l-border, rgba(0,0,0,.08));
+  box-shadow: var(--l-glass-shadow-lg, 0 2px 6px rgba(0,0,0,.08), 0 24px 60px rgba(0,0,0,.22)); }
+.tm-dial { position: relative; width: 172px; height: 172px; }
+.tm-dial svg { position: absolute; inset: 0; }
+.tm-trk { fill: none; stroke: color-mix(in srgb, var(--l-text, #000) 9%, transparent); stroke-width: 9; }
+.tm-arc { fill: none; stroke: var(--l-accent, #0a84ff); stroke-width: 9; stroke-linecap: round; transition: stroke-dashoffset 1s linear, stroke 300ms ease; }
+.tm.brk .tm-arc { stroke: var(--l-good, #34c759); }
+.tm:not(.run) .tm-arc { opacity: .6; }
+.tm-in { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.tm-t { font-size: 40px; font-weight: 650; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1; }
+.tm-ph { font-size: 12.5px; font-weight: 600; color: var(--l-text-3, #8e8e93); }
+.tm.brk .tm-ph { color: var(--l-good, #34c759); }
+.tm-len { display: flex; align-items: center; gap: 4px; padding: 3px; border-radius: 10px; background: color-mix(in srgb, var(--l-text, #000) 6%, transparent); }
+.tm-len[hidden] { display: none; }
+:root:root .tm button { all: unset; cursor: default; font-family: inherit; transition: transform 90ms ease-out, background-color 140ms ease, filter 140ms ease; }
+:root:root .tm button:active { transform: scale(.94); }
+:root:root .tm .tm-step { display: grid; place-items: center; width: 34px; height: 30px; border-radius: 8px; font-size: 18px; font-weight: 500; line-height: 1;
+  color: var(--l-text, #1d1d1f); user-select: none; touch-action: none; }
+:root:root .tm .tm-step:hover { background: var(--l-surface-solid, #fff); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+.tm-num { display: flex; align-items: baseline; justify-content: center; gap: 4px; min-width: 84px; height: 30px; padding: 0 8px; border-radius: 8px;
+  background: var(--l-surface-solid, #fff); box-shadow: 0 1px 3px rgba(0,0,0,.1); cursor: text; box-sizing: border-box; align-items: center; }
+.tm-num input { all: unset; width: 3ch; text-align: right; font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--l-text, #1d1d1f); }
+.tm-num span { font-size: 12.5px; font-weight: 600; color: var(--l-text-3, #8e8e93); }
+.tm-num:focus-within { box-shadow: 0 0 0 3px var(--l-accent-soft, rgba(10,132,255,.25)), 0 1px 3px rgba(0,0,0,.1); }
+.tm-ctl { display: flex; align-items: center; gap: 14px; }
+:root:root .tm .tm-go { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 22px; border-radius: 20px;
+  background: var(--l-accent, #0a84ff); color: var(--l-accent-ink, #fff); font-size: 14px; font-weight: 650; }
+:root:root .tm.brk .tm .tm-go, :root:root .tm.brk .tm-go.tm-go { background: var(--l-good, #34c759); }
+:root:root .tm .tm-go:hover { filter: brightness(1.07); }
+.tm-go svg { width: 15px; height: 15px; }
+:root:root .tm .tm-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 18px; color: var(--l-text-2, #3a3a3c);
+  background: color-mix(in srgb, var(--l-text, #000) 7%, transparent); }
+:root:root .tm .tm-ic:hover { background: color-mix(in srgb, var(--l-text, #000) 12%, transparent); }
+.tm-ic svg { width: 16px; height: 16px; }
+.tm-foot { font-size: 11.5px; color: var(--l-text-3, #8e8e93); line-height: 1.35; }
+@media (prefers-reduced-transparency: reduce) { .tm { background: var(--l-surface-solid, #fff); backdrop-filter: none; } }
+@media (prefers-contrast: more) { .tm { background: var(--l-surface-solid, #fff); border: 1.5px solid var(--l-text-2, #555); } }
+@media (prefers-reduced-motion: reduce) { .tm-arc { transition: none; } }

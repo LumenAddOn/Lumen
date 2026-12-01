@@ -1,0 +1,27 @@
+# Your own settings and private files: never commit these
+meta.json
+user_files/
+
+# Build output
+dist/
+*.ankiaddon
+*.ankiaddon.sha256
+
+# Python and editors
+__pycache__/
+*.py[co]
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# Website (Cloudflare Pages): local secrets, dependencies and local state
+site/.dev.vars
+site/.dev.vars.*
+!site/.dev.vars.example
+site/.env
+site/.env.*
+site/node_modules/
+site/.wrangler/
+site/promo-codes.json

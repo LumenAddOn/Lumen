@@ -1,0 +1,99 @@
+/* The Physical remote window's settings (web/remote_setup.js). Uses Lumen's colour tokens, so every theme and dark mode follow. */
+.rm .rm-x[hidden], .rm [hidden] { display: none !important; }
+.rm > .group + .rm-x, .rm > .rm-x + .group, .rm > .group + .group { margin-top: 10px; }
+
+/* your buttons */
+.rm-b { gap: 8px; transition: background-color 400ms ease; }
+.rm-bt { flex: 1; min-width: 0; padding: 4px 0; }
+.rm-an { display: block; font-size: 14px; color: var(--l-text); }
+.rm-bt small { display: block; font-size: 12px; line-height: 1.35; color: var(--l-text-3); margin-top: 2px; }
+.rm-bt small.warn { color: var(--l-hard); }
+.rm-cap { flex: none; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  letter-spacing: .01em; padding: 6px 9px; border-radius: 7px; color: var(--l-text); background: var(--l-surface-solid);
+  border: 1px solid var(--l-border); box-shadow: 0 1px 0 var(--l-border), inset 0 -1px 0 color-mix(in srgb, var(--l-text) 6%, transparent); }
+html.lumen:not(.lumen-reviewer) .rm-b button.pill { padding: 5px 10px; font-size: 12.5px; background: color-mix(in srgb, var(--l-text) 6%, transparent); color: var(--l-text); }
+.rm-b.ok, .rm-b.lit { animation: rm-lit 900ms ease-out; }
+@keyframes rm-lit { 0% { background: var(--l-accent-soft); } 100% { background: transparent; } }
+.rm-empty small { color: var(--l-text-3); font-size: 12.5px; }
+.rm-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 4px 0; }
+html.lumen:not(.lumen-reviewer) .rm-acts button.pill:not(.accent) { background: color-mix(in srgb, var(--l-text) 6%, transparent); color: var(--l-text); }
+.rm-acts .link { font-size: 12.5px; }
+.rm-note { margin: 8px 4px 0; font-size: 12.5px; line-height: 1.45; color: var(--l-text-2); }
+.rm-note.warn { color: var(--l-hard); }
+.rm-note b { color: var(--l-text); font-weight: 600; }
+.rm-test { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--l-accent-soft); font-size: 13px; line-height: 1.45; }
+.rm-test p { margin: 0; color: var(--l-text-2); }
+.rm-test .rm-test-r { margin-top: 4px; color: var(--l-text); min-height: 1.45em; }
+
+/* More */
+html.lumen:not(.lumen-reviewer) button.rm-more-h { all: unset; display: flex; align-items: center; gap: 8px; margin: 14px 4px 0; font-size: 13px; font-weight: 600;
+  color: var(--l-text-2); cursor: default; border-radius: 6px; }
+html.lumen:not(.lumen-reviewer) button.rm-more-h:focus-visible { outline: 2px solid var(--l-accent); outline-offset: 2px; }
+.rm-more-h i { width: 6px; height: 6px; border-right: 2px solid var(--l-text-3); border-bottom: 2px solid var(--l-text-3); transform: rotate(-45deg); transition: transform 220ms cubic-bezier(.2,.8,.2,1); }
+.rm-more-h.open i { transform: rotate(45deg); margin-top: -3px; }
+.rm-more-b { margin-top: 8px; }
+.rm-foot { margin: 12px 4px 0; }
+.rm-foot .link { font-size: 11px; }
+
+/* the sheet: frosted, over a dim scrim; grows from its button */
+.rm-scrim { position: fixed; inset: 0; z-index: 9990; background: rgba(8, 10, 18, .28); opacity: 0; }
+.rm-sheet { position: fixed; left: 50%; top: 50%; z-index: 9991; width: min(380px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow: auto;
+  box-sizing: border-box; padding: 22px 20px 18px; border-radius: 18px; outline: none; text-align: center; color: var(--l-text);
+  transform: translate(-50%, -50%); will-change: transform, opacity; }
+.rm-sheet h3 { margin: 0 0 8px; font-size: 17px; font-weight: 650; letter-spacing: -0.01em; line-height: 1.2; }
+.rm-sheet .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.rm-sh-m { margin: 0; font-size: 14px; line-height: 1.45; color: var(--l-text); }
+.rm-sh-m.warn { color: var(--l-text); }
+.rm-sh-m b { font-weight: 650; }
+.rm-sh-n { margin: 8px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--l-text-2); }
+.rm-sh-l { margin: 8px auto 0; padding: 0; list-style: none; font-size: 13.5px; line-height: 1.6; color: var(--l-text-2); }
+.rm-sh-l b { color: var(--l-text); }
+.rm-sh-b { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+html.lumen:not(.lumen-reviewer) .rm-sh-b button.pill { padding: 8px 16px; }
+html.lumen:not(.lumen-reviewer) .rm-sh-b button.pill:not(.accent) { background: color-mix(in srgb, var(--l-text) 8%, transparent); color: var(--l-text); }
+.rm-acts-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 12px; }
+html.lumen:not(.lumen-reviewer) .rm-acts-grid button.chip.used { color: var(--l-text-2); }
+
+/* Set up: one step per button, page dots for where you are, and what you set at the end */
+.rm .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html.lumen:not(.lumen-reviewer) .rm-two button.pill:not(.accent), html.lumen:not(.lumen-reviewer) .rm-more-b button.pill { background: color-mix(in srgb, var(--l-text) 6%, transparent); color: var(--l-text); }
+.rm-x > #rm-keys { margin-top: 4px; }
+.rm-g-k { margin: 0; font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--l-text-2); }
+.rm-g-dots { display: flex; justify-content: center; gap: 6px; margin: 8px 0 12px; }
+.rm-g-dots i { width: 6px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--l-text) 18%, transparent); }
+.rm-g-dots i.done { background: color-mix(in srgb, var(--l-accent) 55%, transparent); }
+.rm-g-dots i.now { width: 18px; background: var(--l-accent); }
+.rm-g-sum { margin: 10px auto 0; padding: 0; list-style: none; max-width: 280px; text-align: left; }
+.rm-g-sum li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 2px; font-size: 13.5px; color: var(--l-text); }
+.rm-g-sum li + li { border-top: 1px solid var(--l-border); }
+.rm-g-sum .rm-cap { max-width: 60%; }
+
+/* listening: a soft ring that breathes (still with reduced motion); a filled one once a press came in */
+.rm-ring { position: relative; width: 64px; height: 64px; margin: 4px auto 14px; }
+.rm-ring i, .rm-ring::before { content: ""; position: absolute; inset: 0; border-radius: 50%; }
+.rm-ring i { border: 3px solid var(--l-accent); }
+.rm-ring::before { background: var(--l-accent-soft); animation: rm-breathe 1.3s ease-in-out infinite; }
+.rm-ring.got i { background: var(--l-accent); }
+.rm-ring.got::before { animation: none; transform: scale(1.18); }
+.rm-ring.idle i { border-color: var(--l-text-3); }
+.rm-ring.idle::before { animation: none; background: transparent; }
+@keyframes rm-breathe { 0%, 100% { transform: scale(1); opacity: .9; } 50% { transform: scale(1.28); opacity: .25; } }
+.rm-done { width: 56px; height: 56px; margin: 4px auto 12px; }
+.rm-done svg { width: 100%; height: 100%; fill: none; stroke: var(--l-good); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.rm-done path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: rm-check 360ms 80ms cubic-bezier(.2,.8,.2,1) forwards; }
+@keyframes rm-check { to { stroke-dashoffset: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rm-ring::before { animation: none; transform: scale(1.18); opacity: .6; }
+  .rm-done path { animation: none; stroke-dashoffset: 0; }
+  .rm-b.ok, .rm-b.lit { animation-duration: 1ms; }
+  .rm-more-h i { transition: none; }
+}
+@media (prefers-reduced-transparency: reduce) { .rm-sheet { background: var(--l-surface-solid); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (prefers-contrast: more) {
+  .rm-g-dots i:not(.now):not(.done) { background: var(--l-text-3); }
+  .rm-sheet { background: var(--l-surface-solid); border: 1px solid var(--l-text-3); }
+  .rm-cap { border-color: var(--l-text-3); }
+  .rm-note, .rm-sh-n { color: var(--l-text); }
+}
+@media (max-width: 420px) { .rm-b { flex-wrap: wrap; } .rm-cap { max-width: 100%; } }

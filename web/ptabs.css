@@ -1,0 +1,21 @@
+/* the Profile window's tabs (ptabs.js): a header that floats over the page, glass once content scrolls under it */
+.ptabs { position: sticky; top: 0; z-index: 50; display: flex; justify-content: center; align-items: center; padding: 12px 16px 10px;
+  margin: 0 0 4px; transition: background-color 200ms ease, box-shadow 200ms ease, -webkit-backdrop-filter 200ms ease, backdrop-filter 200ms ease; }
+.ptabs.over { background: var(--l-glass-thick, var(--l-surface-solid)); -webkit-backdrop-filter: var(--l-glass-blur-thick); backdrop-filter: var(--l-glass-blur-thick);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--l-text) 8%, transparent); }
+.ptabs-seg { position: relative; display: inline-flex; padding: 2px; border-radius: 10px; background: color-mix(in srgb, var(--l-text) 7%, transparent); }
+.ptabs-th { position: absolute; top: 2px; bottom: 2px; left: 0; border-radius: 8px; background: var(--l-surface-solid);
+  box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 2px 8px rgba(0,0,0,.06), inset 0 0 0 .5px color-mix(in srgb, var(--l-text) 8%, transparent);
+  transition: transform calc(320ms * var(--l-motion, 1)) cubic-bezier(.2,.8,.2,1), width calc(320ms * var(--l-motion, 1)) cubic-bezier(.2,.8,.2,1); }
+:root:root .ptabs-seg button { all: unset; position: relative; z-index: 1; min-width: 96px; padding: 6px 14px; box-sizing: border-box; text-align: center;
+  border-radius: 8px; font: 600 13px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+  color: var(--l-text-2); cursor: default; transition: color 160ms ease; }
+:root:root .ptabs-seg button.on { color: var(--l-text); }
+:root:root .ptabs-seg button:active { transform: scale(.97); }
+:root:root .ptabs-seg button:focus-visible { box-shadow: inset 0 0 0 2px var(--l-accent); }
+.ptabs-saved { position: absolute; right: 18px; }
+@media (prefers-reduced-motion: reduce) { .ptabs-th { transition: none; } }
+@media (prefers-contrast: more) { .ptabs-seg { box-shadow: inset 0 0 0 1px var(--l-text-2); } }
+@media (max-width: 460px) { :root:root .ptabs-seg button { min-width: 0; padding: 6px 10px; } .ptabs-saved { display: none; } }
+.ptabs .saved { font-size: 12px; color: var(--l-text-3); opacity: 0; transition: opacity 250ms ease; }
+.ptabs .saved.on { opacity: 1; }

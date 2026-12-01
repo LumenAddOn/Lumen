@@ -1,0 +1,237 @@
+/* First-run tour: one frosted sheet over a dimmed home screen. */
+#ob-root { position: fixed; inset: 0; z-index: 9985; display: flex; justify-content: center; align-items: flex-start; padding-top: max(24px, 11vh); text-align: left;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif; transition: opacity 220ms ease; }
+/* while the ⌘K bar is open over it (onboard.js), the tour steps aside; it comes back on the same step */
+#ob-root.aside { opacity: 0; pointer-events: none; transition: opacity 160ms ease; }
+.ob-scrim { position: absolute; inset: 0; background: rgba(8, 10, 18, .32); backdrop-filter: blur(4px) saturate(120%); -webkit-backdrop-filter: blur(4px) saturate(120%);
+  transition: opacity 360ms ease; }
+/* the theme step: the scrim lifts (opacity only), so the theme you pick shows behind the sheet */
+#ob-root.ob-see .ob-scrim { opacity: .35; }
+/* one height for every step: the footer never moves, and only a step's own content scrolls */
+.ob-sheet { position: relative; width: min(560px, calc(100vw - 32px)); height: min(600px, calc(100vh - max(48px, 13vh))); max-height: calc(100vh - max(48px, 13vh));
+  display: flex; flex-direction: column;
+  background: var(--l-glass-thick, color-mix(in srgb, var(--l-surface-solid, #fff) 84%, transparent)); color: var(--l-text, #1d1d1f);
+  -webkit-backdrop-filter: var(--l-glass-blur-thick, blur(40px) saturate(190%)); backdrop-filter: var(--l-glass-blur-thick, blur(40px) saturate(190%));
+  border: 1px solid var(--l-border, rgba(0,0,0,.08)); border-radius: 24px;
+  box-shadow: var(--l-glass-shadow-lg, 0 2px 8px rgba(0,0,0,.08), 0 40px 100px rgba(0,0,0,.32)); }
+.ob-top { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px 0 24px; }
+.ob-pip { width: 64px; height: 64px; }
+.ob-pip svg { width: 64px; height: 64px; }
+/* after the welcome, your assistant's seat is smaller (more room for each step); a docked assistant springs to it */
+#ob-root.ob-small .ob-pip { width: 40px; height: 40px; }
+/* (the seat is measured the moment it changes size: not even reduced motion's 1ms catch-all in lumen.css may ease
+   it, or your assistant would size itself to the seat as it was) */
+html.lumen #ob-root .ob-pip { transition: none !important; }
+.ob-pip > * { transform-origin: 0 0; transition: transform 300ms cubic-bezier(.2,.8,.2,1); }
+#ob-root.ob-small .ob-pip > * { transform: scale(.625); }
+/* (each new step, for a screen reader) */
+.ob-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:root:root .ob-sheet button { all: unset; cursor: default; font-family: inherit; transition: transform 90ms ease-out, background-color 140ms ease, filter 140ms ease; }
+:root:root .ob-sheet button:active { transform: scale(.96); }
+:root:root .ob-sheet button[hidden] { display: none; }
+/* focus rings: !important, because Anki's own page style takes every button's outline away (button { outline: none
+   !important }) */
+:root:root .ob-skip:focus-visible, :root:root .ob-foot button:focus-visible, :root:root .ob-sheet a:focus-visible,
+:root:root .ob-av button:focus-visible, :root:root .ob-chips button:focus-visible { outline: 2px solid var(--l-accent, #0a84ff) !important; outline-offset: 2px; }
+:root:root .ob-skip { font-size: 13px; font-weight: 600; color: var(--l-text-3, #8e8e93); padding: 6px 10px; border-radius: 8px; }
+:root:root .ob-skip:hover { background: color-mix(in srgb, var(--l-text, #000) 6%, transparent); color: var(--l-text, #1d1d1f); }
+.ob-body { flex: 1; min-height: 0; overflow: hidden auto; padding: 6px 28px 6px; display: flex; flex-direction: column; }
+.ob-page { flex: none; }
+/* the welcome and the last step: a few lines, in the middle of the sheet (margin, not centring: a step taller than
+   the sheet still starts at its top) */
+.ob-page.ob-mid { margin-block: auto; padding-bottom: 24px; }
+/* a step taller than its room: its edges fade into the sheet where more is hidden, not cut off hard */
+.ob-body.ob-over { -webkit-mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 18px), transparent);
+  mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 18px), transparent); }
+.ob-body.ob-over.ob-top0 { -webkit-mask-image: linear-gradient(#000 calc(100% - 18px), transparent); mask-image: linear-gradient(#000 calc(100% - 18px), transparent); }
+.ob-body.ob-over.ob-end { -webkit-mask-image: linear-gradient(transparent, #000 14px); mask-image: linear-gradient(transparent, #000 14px); }
+.ob-page h1 { margin: 6px 0 10px; font-size: 26px; line-height: 1.12; font-weight: 750; letter-spacing: -0.022em; }
+.ob-page .lead { margin: 0 0 10px; font-size: 16px; line-height: 1.45; color: var(--l-text-2, #3a3a3c); }
+.ob-page .sub { margin: 10px 0 4px; font-size: 13.5px; line-height: 1.5; color: var(--l-text-3, #6e6e73); }
+.ob-page a { color: var(--l-accent, #0a84ff); text-decoration: none; font-weight: 600; }
+/* the AI step: two choices */
+.ob-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 4px; }
+@media (max-width: 460px) { .ob-choices { grid-template-columns: 1fr; } }
+:root:root .ob-sheet button.ob-choice { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 14px; text-align: left;
+  background: var(--l-surface-solid, #fff); border: 1px solid var(--l-border, rgba(0,0,0,.1)); box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+:root:root .ob-sheet button.ob-choice:hover { border-color: color-mix(in srgb, var(--l-accent, #0a84ff) 45%, var(--l-border, rgba(0,0,0,.1))); }
+:root:root .ob-sheet button.ob-choice:focus-visible { outline: 2px solid var(--l-accent, #0a84ff) !important; outline-offset: 2px; }
+:root:root .ob-sheet button.ob-choice:disabled { opacity: .55; }
+.ob-choice b { display: flex; align-items: center; gap: 6px; font-size: 14.5px; font-weight: 650; color: var(--l-text, #1d1d1f); }
+.ob-choice span { font-size: 12.5px; line-height: 1.4; color: var(--l-text-3, #6e6e73); }
+.ob-tick { color: var(--l-accent, #0a84ff); flex: none; }
+.ob-busy { display: flex; align-items: center; gap: 8px; color: var(--l-text-2, #3a3a3c); font-weight: 500; }
+.ob-spin { flex: none; width: 13px; height: 13px; box-sizing: border-box; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--l-text, #000) 16%, transparent);
+  border-top-color: var(--l-accent, #0a84ff); animation: ob-spin 800ms linear infinite; }
+@keyframes ob-spin { to { transform: rotate(360deg); } }
+.ob-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: 12.5px; color: var(--l-text-3, #6e6e73); }
+:root:root .ob-sheet button.ob-link { color: var(--l-accent, #0a84ff); font-weight: 600; border-radius: 4px; }
+:root:root .ob-sheet button.ob-link:hover { text-decoration: underline; }
+:root:root .ob-sheet button.ob-link:focus-visible { outline: 2px solid var(--l-accent, #0a84ff) !important; outline-offset: 2px; }
+.ob-how { margin: 10px 0 8px; font-size: 13px; line-height: 1.45; color: var(--l-text-2, #3a3a3c); }
+@media (prefers-reduced-motion: reduce) { .ob-spin { animation-duration: 2400ms; } }
+.ob-key { display: flex; gap: 8px; align-items: center; }
+.ob-key input, .ob-l input { flex: 1; min-width: 0; border: 1px solid var(--l-border, rgba(0,0,0,.12)); border-radius: 10px; padding: 9px 12px; outline: none;
+  background: var(--l-bg, #fff); color: var(--l-text, #1d1d1f); font-family: inherit; font-size: 14px; }
+.ob-key input:focus, .ob-l input:focus { border-color: var(--l-accent, #0a84ff); box-shadow: 0 0 0 3px var(--l-accent-soft, rgba(10,132,255,.18)); }
+:root:root .ob-key button, :root:root .ob-foot button { padding: 9px 14px; border-radius: 999px; font-size: 13px; font-weight: 600;
+  background: color-mix(in srgb, var(--l-text, #000) 7%, transparent); color: var(--l-text, #1d1d1f); white-space: nowrap; }
+:root:root .ob-sheet button.pri { background: var(--l-accent, #0a84ff); color: var(--l-accent-ink, #fff); }
+:root:root .ob-sheet button.pri:hover { filter: brightness(1.07); }
+.ob-stat { min-height: 18px; margin-top: 8px; font-size: 12.5px; color: var(--l-text-3, #6e6e73); }
+.ob-stat.ok { color: var(--l-good, #34c759); font-weight: 600; }
+.ob-stat.bad { color: var(--l-again, #ff3b30); font-weight: 600; }
+.ob-l { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 4px; font-size: 13px; font-weight: 600; color: var(--l-text-2, #3a3a3c); }
+.ob-l small { font-weight: 400; color: var(--l-text-3, #8e8e93); }
+.ob-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+:root:root .ob-chips button { padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; border: 1px solid var(--l-border, rgba(0,0,0,.1)); color: var(--l-text-2, #3a3a3c); }
+:root:root .ob-chips button.on { background: var(--l-accent, #0a84ff); border-color: transparent; color: var(--l-accent-ink, #fff); }
+.ob-foot { display: flex; align-items: center; gap: 8px; padding: 14px 20px 18px 28px; }
+.ob-foot .sp { flex: 1; }
+/* "Not now" declines, so it reads as text beside Back and the main button, not as a third button */
+:root:root .ob-foot button.ob-later { background: none; color: var(--l-text-3, #8e8e93); padding: 9px 10px; }
+:root:root .ob-foot button.ob-later:hover { background: color-mix(in srgb, var(--l-text, #000) 6%, transparent); color: var(--l-text, #1d1d1f); }
+.ob-dots { display: flex; gap: 6px; }
+.ob-dots i { width: 6px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--l-text, #000) 18%, transparent); transition: width 260ms cubic-bezier(.2,.8,.2,1), background-color 260ms ease; }
+.ob-dots i.on { width: 18px; background: var(--l-accent, #0a84ff); }
+
+@media (prefers-contrast: more) { .ob-sheet { background: var(--l-surface-solid, #fff); border: 1.5px solid var(--l-text-2, #555); } }
+@media (prefers-reduced-transparency: reduce) { .ob-scrim { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(8,10,18,.5); } }
+@media (prefers-reduced-motion: reduce) { .ob-pip > *, .ob-dots i, #ob-root, #ob-root.aside { transition: none; } }
+/* a step's own scrollbar: thin and in the theme's ink, not Chromium's bright default (the same cases as the page's
+   own scrollbar in lumen.css: a Mac keeps its overlay scrollbars unless it shows them all the time) */
+html.lumen:is(:not(.lumen-mac):not(:has(> body.isMac)), .lumen-sb-legacy) .ob-body::-webkit-scrollbar,
+html.lumen:not(.lumen-mac) body:not(.isMac) .ob-body::-webkit-scrollbar { width: 10px; background: transparent; }
+html.lumen:is(:not(.lumen-mac):not(:has(> body.isMac)), .lumen-sb-legacy) .ob-body::-webkit-scrollbar-thumb,
+html.lumen:not(.lumen-mac) body:not(.isMac) .ob-body::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 10px;
+  background: color-mix(in srgb, var(--l-text, #000) 24%, transparent) padding-box; }
+:root:root .ob-chips button { transition: transform 90ms ease-out; }  /* state changes apply instantly */
+
+.ob-av { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; margin: 4px 0 10px; }
+:root:root .ob-av button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px 6px; border-radius: 12px;
+  border: 1.5px solid transparent; font-size: 11.5px; font-weight: 600; color: var(--l-text-2, #3a3a3c); transition: transform 90ms ease-out; }
+:root:root .ob-av button:hover { background: color-mix(in srgb, var(--l-text, #000) 5%, transparent); }
+:root:root .ob-av button.on { border-color: var(--l-accent, #0a84ff); background: var(--l-accent-soft, rgba(10,132,255,.12)); color: var(--l-text, #1d1d1f); }
+.ob-l-row { flex-direction: row; align-items: center; gap: 10px; margin: 0 0 10px; }
+.ob-l-row input { max-width: 220px; }
+
+/* the AI step: four paths, then a short guide for the one you picked (the paths fold into one line once picked) */
+.ob-choices.ob-one { display: flex; margin: 10px 0 0; }
+.ob-picked { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--l-text-3, #6e6e73); }
+.ob-picked b { font-weight: 650; color: var(--l-text, #1d1d1f); }
+.ob-picked .ob-tick { margin-left: -4px; }
+.ob-links.ob-more { margin-top: 10px; font-size: 13px; }
+:root:root .ob-sheet .ob-paths button.ob-choice.on { border-color: var(--l-accent, #0a84ff);
+  background: color-mix(in srgb, var(--l-accent, #0a84ff) 9%, var(--l-surface-solid, #fff));
+  box-shadow: 0 0 0 1px var(--l-accent, #0a84ff), 0 2px 8px color-mix(in srgb, var(--l-accent, #0a84ff) 18%, transparent); }
+.ob-guide { min-height: 64px; margin-top: 4px; }
+.ob-guide .ob-how { margin: 8px 0 8px; }
+.ob-how.sm { margin: 10px 0 2px; font-size: 12.5px; color: var(--l-text-3, #6e6e73); }
+.ob-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+:root:root .ob-sheet button.ob-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 600;
+  background: color-mix(in srgb, var(--l-text, #000) 7%, transparent); color: var(--l-text, #1d1d1f); white-space: nowrap; }
+:root:root .ob-sheet button.ob-btn:hover { background: color-mix(in srgb, var(--l-text, #000) 11%, transparent); }
+:root:root .ob-sheet button.ob-btn.pri { background: var(--l-accent, #0a84ff); color: var(--l-accent-ink, #fff); }
+:root:root .ob-sheet button.ob-btn.pri:hover { filter: brightness(1.07); }
+:root:root .ob-sheet button.ob-btn:disabled { opacity: .5; }
+:root:root .ob-sheet button.ob-btn:focus-visible, :root:root .ob-sheet button.ob-pick:focus-visible { outline: 2px solid var(--l-accent, #0a84ff) !important; outline-offset: 2px; }
+:root:root .ob-sheet button.ob-btn.sm { padding: 5px 11px; font-size: 12.5px; }
+/* "Continue with ChatGPT": black on light themes, white on dark ones, whatever the accent */
+:root:root .ob-sheet button.ob-btn.ob-dark { background: #000; color: #fff; }
+:root:root .ob-sheet .dk button.ob-btn.ob-dark { background: #fff; color: #000; }
+.ob-btn .ob-tick { color: inherit; }
+
+/* the Explain step: your sites */
+.ob-sites { display: flex; flex-direction: column; margin: 12px 0 2px; border-radius: 14px; overflow: hidden;
+  background: var(--l-surface-solid, #fff); border: 1px solid var(--l-border, rgba(0,0,0,.1)); }
+.ob-site { display: flex; align-items: center; gap: 10px; padding: 0 14px 0 0; }
+.ob-site + .ob-site { border-top: 1px solid var(--l-border, rgba(0,0,0,.08)); }
+:root:root .ob-sheet button.ob-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px 0 12px 14px; }
+.ob-box { flex: none; width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; box-sizing: border-box;
+  border: 1.5px solid color-mix(in srgb, var(--l-text, #000) 28%, transparent); color: var(--l-accent-ink, #fff); transition: background-color 140ms ease, border-color 140ms ease; }
+.ob-site.on .ob-box { background: var(--l-accent, #0a84ff); border-color: var(--l-accent, #0a84ff); }
+.ob-sn { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ob-sn b { font-size: 14.5px; font-weight: 650; color: var(--l-text, #1d1d1f); }
+.ob-sn small { font-size: 12px; color: var(--l-text-3, #6e6e73); }
+.ob-sr { display: flex; align-items: center; gap: 10px; flex: none; font-size: 12.5px; }
+.ob-sig { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--l-text-3, #6e6e73); }
+.ob-sig.ok { color: var(--l-good, #34c759); }
+.ob-main { padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: var(--l-accent-soft, rgba(10,132,255,.14)); color: var(--l-accent, #0a84ff); }
+@media (max-width: 480px) { .ob-site { flex-wrap: wrap; padding-bottom: 10px; } .ob-sr { padding-left: 46px; } }
+@media (prefers-reduced-motion: reduce) { .ob-box { transition: none; } }
+/* "add more than one free key": the one thing worth knowing about free AI */
+.ob-tip { margin: 12px 0 2px; padding: 11px 13px; border-radius: 12px; background: var(--l-accent-soft, rgba(10,132,255,.12));
+  font-size: 13px; line-height: 1.45; color: var(--l-text-2, #3a3a3c); }
+.ob-tip b { color: var(--l-text, #1d1d1f); }
+.ob-tip .ob-links { margin-top: 8px; }
+
+/* a key, pasted right here: one row per service (a box while it's open, "Works" once it does) */
+.ob-krow { margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--l-surface-solid, #fff); border: 1px solid var(--l-border, rgba(0,0,0,.1)); }
+.ob-krow.ok { background: color-mix(in srgb, var(--l-good, #34c759) 8%, var(--l-surface-solid, #fff)); }
+.ob-kh { display: flex; align-items: center; gap: 8px; min-height: 22px; font-size: 13.5px; }
+.ob-kh b { font-weight: 650; color: var(--l-text, #1d1d1f); }
+/* ("Add … key" sits at the row's end, like "Works"; the selector beats the sheet's button reset) */
+:root:root .ob-sheet .ob-kh button.ob-link { margin-left: auto; }
+.ob-ok { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--l-good, #34c759); }
+.ob-ok .ob-tick { color: inherit; }
+.ob-krow .ob-how.sm { margin: 4px 0 8px; }
+.ob-krow .ob-key { flex-wrap: wrap; }
+.ob-krow .ob-key input { min-width: 180px; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13px; }
+.ob-krow .ob-stat { margin-top: 6px; }
+.ob-guide .ob-tip { margin-top: 12px; }
+.ob-cmd { display: flex; align-items: center; gap: 8px; margin: 4px 0 6px; }
+.ob-cmd code { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 9px; overflow-x: auto; white-space: nowrap;
+  font: 12.5px/1.3 ui-monospace, "SF Mono", Menlo, monospace; background: color-mix(in srgb, var(--l-text, #000) 6%, transparent); color: var(--l-text, #1d1d1f); }
+
+/* the look step: picture and theme tiles; one tap applies it behind the tour */
+.ob-looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin: 6px 0 8px; }
+:root:root .ob-sheet button.ob-look { display: flex; flex-direction: column; align-items: stretch; gap: 5px; padding: 4px; border-radius: 14px; border: 2px solid transparent;
+  background: none; color: var(--l-text-2, #3a3a3c); font-size: 12px; font-weight: 600; text-align: center; cursor: default;
+  transition: border-color 160ms ease, background-color 160ms ease; }
+:root:root .ob-sheet button.ob-look:hover { background: color-mix(in srgb, var(--l-text, #000) 5%, transparent); }
+:root:root .ob-sheet button.ob-look.on { border-color: var(--l-accent, #0a84ff); color: var(--l-text, #1d1d1f); background: var(--l-accent-soft, rgba(10,132,255,.12)); }
+:root:root .ob-sheet button.ob-look { position: relative; }
+:root:root .ob-sheet button.ob-look.on::after { content: ""; position: absolute; top: 9px; right: 9px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--l-accent, #0a84ff) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.4l2.6 2.6L12 5.6' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat;
+  box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+:root:root .ob-sheet button.ob-look:focus-visible { outline: 2px solid var(--l-accent, #0a84ff) !important; outline-offset: 2px; }
+:root:root .ob-sheet button.ob-look:active .ob-lk { transform: scale(.96); }
+.ob-lk { display: grid; place-items: center; aspect-ratio: 16 / 10; border-radius: 10px; background-size: cover; background-position: center;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--l-text, #000) 12%, transparent); transition: transform 90ms ease-out; }
+.ob-lkn { display: block; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root:root .ob-sheet button.ob-look.add .ob-lk { box-shadow: none; border: 1.5px dashed color-mix(in srgb, var(--l-text, #000) 30%, transparent); color: var(--l-text-2, #3a3a3c); }
+:root:root .ob-sheet button.ob-look.add.busy { opacity: .6; }
+@media (prefers-reduced-motion: reduce) { :root:root .ob-sheet button.ob-look .ob-lk { transition: none; } }
+.ob-how.sm.ob-claude { margin-top: 12px; }
+
+/* a short window (a laptop at 1024x640, say): tighter margins and type, so no step needs to scroll */
+@media (max-height: 700px) {
+  #ob-root { padding-top: max(16px, 6vh); }
+  .ob-sheet { height: min(600px, calc(100vh - max(32px, 9vh))); max-height: calc(100vh - max(32px, 9vh)); }
+  .ob-top { padding-top: 12px; }
+  .ob-foot { padding: 10px 20px 14px 28px; }
+  .ob-page h1 { margin: 4px 0 8px; font-size: 24px; }
+  .ob-page .lead { font-size: 15px; line-height: 1.4; margin-bottom: 8px; }
+  .ob-page .sub { margin-top: 8px; }
+  :root:root .ob-sheet button.ob-pick { padding-top: 9px; padding-bottom: 9px; }
+  .ob-sites { margin-top: 8px; }
+}
+/* a very short window (a 1024x640 Anki window leaves the page about 500px): smaller still, and the sites' one-line
+   descriptions go (their names and sign-in states stay) */
+@media (max-height: 560px) {
+  #ob-root { padding-top: 12px; }
+  .ob-sheet { height: calc(100vh - 24px); max-height: calc(100vh - 24px); }
+  .ob-top { padding-top: 10px; }
+  .ob-foot { padding: 8px 20px 12px 28px; }
+  .ob-page h1 { margin: 2px 0 6px; font-size: 21px; }
+  .ob-page .lead { font-size: 14px; line-height: 1.38; margin-bottom: 6px; }
+  .ob-page .sub { margin-top: 6px; font-size: 12.5px; line-height: 1.4; }
+  .ob-choices { gap: 8px; margin: 8px 0 2px; }
+  :root:root .ob-sheet button.ob-choice { padding: 10px 12px; }
+  .ob-sn small { display: none; }
+  :root:root .ob-sheet button.ob-pick { padding-top: 8px; padding-bottom: 8px; }
+  .ob-how { margin: 8px 0 6px; }
+  /* (the API key path: three services and the Claude plan note fit with nothing to scroll) */
+  .ob-krow { padding: 6px 12px; margin-top: 5px; }
+  .ob-how.sm.ob-claude { margin-top: 8px; font-size: 12px; line-height: 1.4; }
+}

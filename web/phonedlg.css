@@ -1,0 +1,93 @@
+/* The Phone remote window. Lumen's tokens (lumen.css); one decision at a time, advanced under More.
+   Buttons are written as html.lumen .pd button.x so they win over lumen.css's page-wide button style. */
+html, body { margin: 0; background: var(--l-bg, #f5f5f7); color: var(--l-text, #1d1d1f); }
+body { font: 14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif; }
+.pd { box-sizing: border-box; padding: 22px 24px 18px; max-width: 460px; margin: 0 auto;
+  transition: opacity 240ms cubic-bezier(.2,.8,.2,1), transform 240ms cubic-bezier(.2,.8,.2,1); }
+/* the phone started studying: the window steps aside (phone_dialog.leave), the page settling back as it fades */
+.pd.leaving { opacity: 0; transform: scale(.985); }
+.pd h1 { font-size: 22px; line-height: 1.1; letter-spacing: -.02em; font-weight: 700; margin: 0 0 8px; }
+.pd h2 { font-size: 14px; font-weight: 650; margin: 0 0 6px; }
+.pd-lead { color: var(--l-text-2, #6e6e73); margin: 0 0 16px; }
+.pd-note { background: var(--l-surface-solid, #fff); border: 1px solid var(--l-border, rgba(0,0,0,.08)); border-radius: 14px; padding: 12px 14px; }
+.pd-note p { margin: 0; }
+.pd-note p + p { margin-top: 8px; }
+.pd-warn { color: var(--l-text, #1d1d1f); border-left: 3px solid var(--l-hard, #c27c0e); padding-left: 10px; margin: 10px 0 0; }
+.pd-err { margin: 0 0 6px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--l-again, #e5484d) 10%, var(--l-surface-solid, #fff));
+  border: 1px solid color-mix(in srgb, var(--l-again, #e5484d) 35%, transparent); }
+
+.pd-qr { width: 252px; height: 252px; margin: 4px auto 12px; padding: 0; border-radius: 16px; overflow: hidden; background: #fff;
+  box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 10px 30px rgba(0,0,0,.12); }
+.pd-qr svg { display: block; width: 100%; height: 100%; }
+.pd-qr-wait { display: flex; align-items: center; justify-content: center; color: #55565c; font-size: 13px; }
+.pd-or { text-align: center; margin: 0 0 4px; color: var(--l-text-2, #6e6e73); }
+.pd-or b { color: var(--l-text, #1d1d1f); font-weight: 650; }
+.pd-code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .04em; white-space: nowrap; }
+.pd-sel { user-select: text; -webkit-user-select: text; }
+.pd-center { text-align: center; margin-bottom: 14px; }
+
+.pd-status { margin: 0 0 12px; border-radius: 14px; background: var(--l-surface-solid, #fff); border: 1px solid var(--l-border, rgba(0,0,0,.08)); }
+.pd-phone { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; min-height: 22px; }
+.pd-phone + .pd-phone { border-top: 1px solid var(--l-border, rgba(0,0,0,.08)); }
+.pd-waiting { justify-content: flex-start; color: var(--l-text-2, #6e6e73); }
+.pd-pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--l-accent, #0a84ff); animation: pd-pulse 1.6s ease-in-out infinite; flex: none; }
+@keyframes pd-pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+
+.pd-switch { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 12px 14px; border-radius: 14px;
+  background: var(--l-surface-solid, #fff); border: 1px solid var(--l-border, rgba(0,0,0,.08)); cursor: pointer; }
+.pd-switch > span { display: flex; flex-direction: column; gap: 3px; }
+.pd-switch small { color: var(--l-text-2, #6e6e73); font-size: 12px; line-height: 1.4; }
+.pd-k { font-weight: 600; }
+.pd input[type="checkbox"][role="switch"] { appearance: none; -webkit-appearance: none; flex: none; width: 40px; height: 24px; border-radius: 12px; margin: 0;
+  background: color-mix(in srgb, var(--l-text, #1d1d1f) 18%, transparent); position: relative; transition: background 160ms ease-out; cursor: pointer; }
+.pd input[type="checkbox"][role="switch"]::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform 220ms cubic-bezier(.2,.8,.2,1); }
+.pd input[type="checkbox"][role="switch"]:checked { background: var(--l-good, #2f9e44); }
+.pd input[type="checkbox"][role="switch"]:checked::after { transform: translateX(16px); }
+
+.pd-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+html.lumen .pd button.pd-btn { all: unset; box-sizing: border-box; min-height: 36px; padding: 0 16px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
+  font-weight: 600; cursor: pointer; background: color-mix(in srgb, var(--l-text, #1d1d1f) 8%, transparent); color: var(--l-text, #1d1d1f);
+  transition: transform 100ms ease-out; }
+html.lumen .pd button.pd-btn.primary { background: var(--l-accent, #0a84ff); color: var(--l-accent-ink, #fff); }
+html.lumen .pd button.pd-btn.danger { background: var(--l-again, #e5484d); color: #fff; width: 100%; }
+html.lumen .pd button.pd-btn.down, html.lumen .pd button.pd-btn:active, html.lumen .pd button.pd-choice.down { transform: scale(.97); }
+html.lumen .pd button.pd-btn:focus-visible, html.lumen .pd button.pd-link:focus-visible, html.lumen .pd button.pd-more:focus-visible, html.lumen .pd button.pd-choice:focus-visible { outline: 2px solid var(--l-accent, #0a84ff); outline-offset: 2px; }
+html.lumen .pd button.pd-link { all: unset; cursor: pointer; color: var(--l-accent, #0a84ff); font-weight: 600; border-radius: 4px; }
+html.lumen .pd button.pd-link.danger { color: var(--l-again, #e5484d); }
+.pd a { color: var(--l-accent, #0a84ff); }
+
+.pd-help { margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; background: var(--l-surface-solid, #fff); border: 1px solid var(--l-border, rgba(0,0,0,.08));
+  animation: pd-in 240ms cubic-bezier(.2,.8,.2,1); }
+.pd-help ol { margin: 0; padding-left: 20px; }
+.pd-help li + li { margin-top: 4px; }
+.pd-help p { margin: 8px 0 0; }
+@keyframes pd-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+html.lumen .pd button.pd-more { all: unset; display: block; margin: 14px 0 0; cursor: pointer; font-weight: 600; color: var(--l-text-2, #6e6e73); border-radius: 4px; }
+html.lumen .pd button.pd-more::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 7px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor;
+  transform: translateY(-2px) rotate(45deg); transition: transform 200ms cubic-bezier(.2,.8,.2,1); }
+html.lumen .pd button.pd-more[aria-expanded="true"]::after { transform: translateY(1px) rotate(225deg); }
+.pd-more-wrap { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 280ms cubic-bezier(.2,.8,.2,1); }
+.pd-more-wrap.open { grid-template-rows: 1fr; }
+.pd-more-in { overflow: hidden; min-height: 0; }
+.pd-more-wrap:not(.open) .pd-more-in { visibility: hidden; transition: visibility 0s 280ms; }
+.pd-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--l-border, rgba(0,0,0,.08)); }
+.pd-row.pd-col { flex-direction: column; align-items: stretch; gap: 6px; }
+.pd-row select { font: inherit; color: inherit; background: var(--l-surface-solid, #fff); border: 1px solid var(--l-border, rgba(0,0,0,.12)); border-radius: 8px; padding: 4px 8px; }
+html.lumen .pd button.pd-choice { all: unset; box-sizing: border-box; padding: 8px 12px; border-radius: 10px; cursor: pointer; border: 1px solid var(--l-border, rgba(0,0,0,.1));
+  background: var(--l-surface-solid, #fff); transition: transform 100ms ease-out; }
+html.lumen .pd button.pd-choice.on { border-color: var(--l-accent, #0a84ff); box-shadow: inset 0 0 0 1px var(--l-accent, #0a84ff); }
+.pd-credit { margin: 16px 0 0; text-align: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pd.leaving { transform: none; }
+  html.lumen .pd button.pd-btn, html.lumen .pd button.pd-choice, .pd-more-wrap, .pd input[type="checkbox"][role="switch"]::after, html.lumen .pd button.pd-more::after { transition: none; }
+  .pd-help { animation: none; }
+  .pd-pulse { animation: none; opacity: 1; }
+  html.lumen .pd button.pd-btn.down, html.lumen .pd button.pd-btn:active { transform: none; filter: brightness(.94); }
+}
+@media (prefers-contrast: more) {
+  .pd-note, .pd-status, .pd-switch, .pd-help { border-color: var(--l-text, #1d1d1f); }
+  .pd-lead, .pd-or, .pd-switch small { color: var(--l-text, #1d1d1f); }
+}

@@ -1,0 +1,1115 @@
+/* ==========================================================================
+   Lumen: chrome reskin for Anki's deck list, overview, reviewer & toolbars.
+   Never touches the user's card template styles (.card) except the page bg.
+   ========================================================================== */
+
+/* ---------- Theme tokens ------------------------------------------------ */
+:root,
+:root[data-lumen-theme="glass"],
+:root[data-lumen-theme="system"] {
+  --l-bg: #f5f5f7;
+  --l-bg-2: #ffffff;
+  --l-surface: rgba(255, 255, 255, 0.72);
+  --l-surface-solid: #ffffff;
+  --l-surface-hover: rgba(0, 0, 0, 0.04);
+  --l-border: rgba(0, 0, 0, 0.08);
+  --l-text: #1d1d1f;
+  --l-text-2: #6e6e73;
+  --l-text-3: #a1a1a6;
+  --l-accent: #0a84ff;
+  --l-accent-ink: #ffffff;
+  --l-accent-soft: rgba(10, 132, 255, 0.12);
+  --l-new: #0a84ff;
+  --l-learn: #e8590c;
+  --l-review: #248a3d;
+  --l-again: #e5484d;
+  --l-hard: #c27c0e;
+  --l-good: #2f9e44;
+  --l-easy: #0a84ff;
+  --l-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06);
+  --l-shadow-lg: 0 2px 6px rgba(0,0,0,.06), 0 18px 48px rgba(0,0,0,.12);
+  --l-glass-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 1px 2px rgba(0,0,0,.06), 0 10px 30px rgba(0,0,0,.14);
+  --l-glass-shadow-lg: inset 0 1px 0 rgba(255,255,255,.5), 0 2px 8px rgba(0,0,0,.08), 0 30px 80px rgba(0,0,0,.26);
+  --l-radius: 14px;
+  --l-radius-sm: 10px;
+  --l-tint-a: rgba(10,132,255,.08);
+  --l-tint-b: rgba(175,82,222,.07);
+  color-scheme: light;
+}
+
+/* "system" follows Anki's own night mode toggle */
+:root[data-lumen-theme="system"] body.nightMode,
+:root[data-lumen-theme="system"] body.night_mode,
+:root[data-lumen-theme="system"].night-mode,
+:root[data-lumen-theme="midnight"] {
+  --l-glass-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 1px 2px rgba(0,0,0,.3), 0 12px 32px rgba(0,0,0,.45);
+  --l-glass-shadow-lg: inset 0 1px 0 rgba(255,255,255,.07), 0 2px 8px rgba(0,0,0,.35), 0 32px 90px rgba(0,0,0,.55);
+  --l-bg: #0f1013;
+  --l-bg-2: #16171b;
+  --l-surface: rgba(30, 31, 36, 0.72);
+  --l-surface-solid: #1c1d22;
+  --l-surface-hover: rgba(255, 255, 255, 0.06);
+  --l-border: rgba(255, 255, 255, 0.09);
+  --l-text: #f2f2f7;
+  --l-text-2: #a1a1aa;
+  --l-text-3: #6b6b74;
+  --l-accent: #4c9dff;
+  --l-accent-ink: #06121f;
+  --l-accent-soft: rgba(76, 157, 255, 0.16);
+  --l-new: #5aa9ff;
+  --l-learn: #ff8a4c;
+  --l-review: #4cc26b;
+  --l-again: #ff6369;
+  --l-hard: #f0b429;
+  --l-good: #4cc26b;
+  --l-easy: #5aa9ff;
+  --l-shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+  --l-shadow-lg: 0 2px 6px rgba(0,0,0,.5), 0 18px 48px rgba(0,0,0,.5);
+  --l-tint-a: rgba(76,157,255,.10);
+  --l-tint-b: rgba(191,90,242,.08);
+  color-scheme: dark;
+}
+
+:root[data-lumen-theme="sakura"] {
+  --l-bg: #fdf6f8; --l-bg-2: #fffafb; --l-surface: rgba(255,255,255,.75); --l-surface-solid:#fff;
+  --l-surface-hover: rgba(214, 51, 108, .05); --l-border: rgba(140, 40, 80, .10);
+  --l-text: #3a1f2b; --l-text-2: #8a6273; --l-text-3: #b897a5;
+  --l-accent: #d6336c; --l-accent-ink: #fff; --l-accent-soft: rgba(214,51,108,.12);
+  --l-new: #c2255c; --l-learn: #e8590c; --l-review: #2b8a3e;
+  --l-tint-a: rgba(255,182,206,.35);
+  --l-tint-b: rgba(255,214,165,.25);
+  color-scheme: light;
+}
+
+:root[data-lumen-theme="forest"] {
+  --l-bg: #0f1712; --l-bg-2: #142019; --l-surface: rgba(24,38,30,.72); --l-surface-solid:#18261e;
+  --l-surface-hover: rgba(180,255,200,.06); --l-border: rgba(180,255,200,.10);
+  --l-text: #e8f3ea; --l-text-2: #9db5a4; --l-text-3: #62786a;
+  --l-accent: #5fd38d; --l-accent-ink: #062012; --l-accent-soft: rgba(95,211,141,.15);
+  --l-new: #74c0fc; --l-learn: #ffa94d; --l-review: #5fd38d;
+  --l-again: #ff6b6b; --l-hard: #fcc419; --l-good: #5fd38d; --l-easy: #74c0fc;
+  --l-shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+  --l-shadow-lg: 0 2px 6px rgba(0,0,0,.5), 0 18px 48px rgba(0,0,0,.5);
+  --l-tint-a: rgba(95,211,141,.12);
+  --l-tint-b: rgba(116,192,252,.08);
+  --l-glass-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 1px 2px rgba(0,0,0,.3), 0 12px 32px rgba(0,0,0,.45);
+  --l-glass-shadow-lg: inset 0 1px 0 rgba(255,255,255,.07), 0 2px 8px rgba(0,0,0,.35), 0 32px 90px rgba(0,0,0,.55);
+  color-scheme: dark;
+}
+
+:root[data-lumen-theme="fjord"] {
+  --l-glass-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 1px 2px rgba(0,0,0,.3), 0 12px 32px rgba(0,0,0,.45);
+  --l-glass-shadow-lg: inset 0 1px 0 rgba(255,255,255,.07), 0 2px 8px rgba(0,0,0,.35), 0 32px 90px rgba(0,0,0,.55);
+  --l-bg: #1b2029; --l-bg-2: #222834; --l-surface: rgba(46,52,64,.75); --l-surface-solid:#2a303c;
+  --l-surface-hover: rgba(136,192,208,.08); --l-border: rgba(216,222,233,.10);
+  --l-text: #eceff4; --l-text-2: #b4bccc; --l-text-3: #7b8496;
+  --l-accent: #88c0d0; --l-accent-ink: #10202a; --l-accent-soft: rgba(136,192,208,.16);
+  --l-new: #81a1c1; --l-learn: #d08770; --l-review: #a3be8c;
+  --l-again: #bf616a; --l-hard: #ebcb8b; --l-good: #a3be8c; --l-easy: #81a1c1;
+  --l-shadow: 0 1px 2px rgba(0,0,0,.35), 0 8px 24px rgba(0,0,0,.3);
+  --l-shadow-lg: 0 2px 6px rgba(0,0,0,.45), 0 18px 48px rgba(0,0,0,.45);
+  --l-tint-a: rgba(136,192,208,.10);
+  --l-tint-b: transparent;
+  color-scheme: dark;
+}
+
+:root[data-lumen-theme="ember"] {
+  --l-bg: #fbf7f2; --l-bg-2: #fffdfa; --l-surface: rgba(255,255,255,.75); --l-surface-solid:#fff;
+  --l-surface-hover: rgba(194, 92, 30, .05); --l-border: rgba(90, 50, 20, .10);
+  --l-text: #2b1d12; --l-text-2: #85694f; --l-text-3: #b39a82;
+  --l-accent: #e8590c; --l-accent-ink: #fff; --l-accent-soft: rgba(232,89,12,.12);
+  --l-tint-a: rgba(255,192,120,.30);
+  --l-tint-b: rgba(255,140,90,.15);
+  color-scheme: light;
+}
+
+/* ---------- Glass: one material for every message, menu, sheet and loader ----------
+   A translucent layer that blurs and saturates what's behind it, a hair of light on
+   its top edge and a soft shadow. Two weights, because bigger surfaces read thicker:
+   bubbles (toasts, notes, tips, your assistant's speech) and sheets (menus, popovers,
+   the timer, games, the welcome tour). Declared on body too, so a theme whose
+   colours live on body (System in dark mode) gets its own glass. */
+:root, body {
+  --l-glass: color-mix(in srgb, var(--l-surface-solid) 70%, transparent);
+  --l-glass-thick: color-mix(in srgb, var(--l-surface-solid) 82%, transparent);
+  --l-glass-blur: blur(28px) saturate(180%);
+  --l-glass-blur-thick: blur(40px) saturate(190%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root, body { --l-glass: var(--l-surface-solid); --l-glass-thick: var(--l-surface-solid); --l-glass-blur: none; --l-glass-blur-thick: none; }
+}
+@media (prefers-contrast: more) { :root, body { --l-glass: var(--l-surface-solid); --l-glass-thick: var(--l-surface-solid); } }
+.lumen-glass { background: var(--l-glass); -webkit-backdrop-filter: var(--l-glass-blur); backdrop-filter: var(--l-glass-blur);
+  border: 1px solid var(--l-border); box-shadow: var(--l-glass-shadow); }
+.lumen-glass-thick { background: var(--l-glass-thick); -webkit-backdrop-filter: var(--l-glass-blur-thick); backdrop-filter: var(--l-glass-blur-thick);
+  border: 1px solid var(--l-border); box-shadow: var(--l-glass-shadow-lg); }
+
+/* ---------- Base ------------------------------------------------------- */
+/* The reviewer page body *is* the card (.card), so leave its font/colours alone. */
+html.lumen:not(.lumen-reviewer) body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  color: var(--l-text);
+  background: var(--l-bg) !important;
+  /* Ease dark<->light swaps instead of a brightness jump */
+  transition: background-color 400ms ease, color 400ms ease;
+}
+/* One soft tint anchored to the top of the window. The toolbar and the page
+   below it are separate views, so each shifts the same gradient up by its own
+   distance from the window top (--l-top) and the tint flows across the seam.
+   While the Explain bubble has room of its own the views are narrower than the
+   window, and --l-ww (the window's width, sidebar.py) keeps the tint where it was,
+   so opening Explain doesn't move it and the bubble's bay continues it. */
+html.lumen, html.lumen body {
+  --l-tint: radial-gradient(1200px 600px at calc(var(--l-ww, 100vw) * .08) calc(-90px - var(--l-top, 0px)), var(--l-tint-a), transparent 60%),
+            radial-gradient(900px 500px at calc(var(--l-ww, 100vw) * 1.05) calc(40px - var(--l-top, 0px)), var(--l-tint-b), transparent 60%);
+}
+html.lumen.lumen-page body,
+html.lumen-toolbar.lumen-tinted body { background: var(--l-tint), var(--l-bg) !important; }
+/* Paint the tint once, pinned to the window. Without this a short page (or a
+   wide/tall window) tiles the gradient and you see it repeat. */
+html.lumen:not(.lumen-reviewer) body,
+html.lumen.lumen-page body,
+html.lumen-toolbar.lumen-tinted body,
+html.lumen-toolbar body,
+html.lumen-bottom body { background-repeat: no-repeat !important; background-attachment: fixed !important; }
+/* Only full pages fill the window. The top and bottom bars must size to their
+   content: Anki measures them to set their height, so a min-height there makes
+   a bar keep whatever height it once had (it grows, never shrinks). */
+html.lumen.lumen-page body { min-height: 100vh; }
+/* ...exactly: the body's own margins and padding inside that height (lumen.js measures the margins), and its first
+   child's top margin kept inside it (flow-root), so a page whose content fits doesn't scroll by them. (It did, by 80 to 110px: a scrollbar that showed, or on a Mac flashed, beside
+   the Explain bubble every time it opened and the page got narrower.) */
+html.lumen.lumen-page.lumen-fit body { min-height: calc(100vh - var(--l-body-mv, 0px)); box-sizing: border-box; display: flow-root; }
+/* ...and its breathing room under the last item goes when that room alone would make the page scroll (lumen.js) */
+html.lumen.lumen-page.lumen-fit.lumen-ptight body { padding-bottom: 0 !important; margin-bottom: 0 !important; }
+/* The top bar floats on the page: where the page meets it there is no line, just a scroll edge. The page's
+   own background (the same tint, or the same slice of your picture, since it is pinned to the window) is laid
+   over its top few pixels again and faded out downwards, so whatever scrolls up there dissolves into the page
+   instead of being cut off at the bar. It is the page's background exactly, so with nothing under it it can't
+   be seen; where scroll-linked animation is supported it only appears once you have scrolled. */
+html.lumen.lumen-page body::before {
+  content: ""; position: fixed; top: 0; left: 0; right: 0; height: 18px; z-index: 50; pointer-events: none;
+  background: inherit;
+  -webkit-mask-image: linear-gradient(#000 25%, transparent); mask-image: linear-gradient(#000 25%, transparent);
+}
+@supports (animation-timeline: scroll()) {
+  html.lumen.lumen-page body::before { animation: lumen-scroll-edge linear both; animation-timeline: scroll(root); animation-range: 0 28px; }
+  @keyframes lumen-scroll-edge { from { opacity: 0; } to { opacity: 1; } }
+}
+/* ...and the same where the page meets the bottom bar, on your decks and a deck's study page: a long list tapers
+   out into the bar instead of being cut off at its edge. It shows while there is more below, and goes once you
+   have scrolled to the end (where scroll-linked animation is supported). */
+html.lumen.lumen-page:is(.lumen-decks, .lumen-overview) body::after {
+  content: ""; position: fixed; bottom: 0; left: 0; right: 0; height: 18px; z-index: 50; pointer-events: none;
+  background: inherit;
+  -webkit-mask-image: linear-gradient(transparent, #000 75%); mask-image: linear-gradient(transparent, #000 75%);
+}
+@supports (animation-timeline: scroll()) {
+  html.lumen.lumen-page:is(.lumen-decks, .lumen-overview) body::after { animation: lumen-scroll-edge-b linear both; animation-timeline: scroll(root); animation-range: calc(100% - 28px) 100%; }
+  @keyframes lumen-scroll-edge-b { from { opacity: 1; } to { opacity: 0; } }
+}
+/* Scrolling past the top or bottom simply stops: no elastic bounce that pulls the
+   page away and shows a band of window behind it. */
+html.lumen, html.lumen body { overscroll-behavior: none; }
+/* The page's own scrollbar: thin, on a clear track, in the theme's ink. (Anki's default is a light track, which
+   showed as a white bar down the page's edge in dark themes and pictures, right beside the Explain bubble.)
+   On a Mac only when it shows scroll bars all the time (lumen.js: lumen-sb-legacy, "Show scroll bars: Always" or a
+   mouse plugged in), where Chromium draws a classic opaque bar, black in a dark theme. Otherwise a Mac keeps the
+   system's overlay scrollbars (they show only while you scroll): any ::-webkit-scrollbar style would turn them
+   into a fixed bar. These are Chromium's own drawn scrollbars, the same on every platform and Qt version; the
+   standard scrollbar-color and scrollbar-width (Chromium 121, Qt 6.8) would hand a Mac's bar back to the system's
+   theme instead, and switch these off wherever they apply. */
+html.lumen:is(:not(.lumen-mac):not(:has(> body.isMac)), .lumen-sb-legacy)::-webkit-scrollbar,
+html.lumen:not(.lumen-mac) body:not(.isMac)::-webkit-scrollbar,
+html.lumen.lumen-sb-legacy body::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+/* (none at all while there is nothing to scroll: lumen.js, lumen-sb-none; nor before lumen.js has looked, from the
+   page's first frame: lumen-sb-wait, theme.py. A page can paint before then, at its size before Lumen fits it, and a
+   full-height scrollbar flashed for a frame or two as you left the cards) */
+html.lumen:is(.lumen-sb-none, .lumen-sb-wait):is(:not(.lumen-mac):not(:has(> body.isMac)), .lumen-sb-legacy)::-webkit-scrollbar,
+html.lumen:is(.lumen-sb-none, .lumen-sb-wait):not(.lumen-mac) body:not(.isMac)::-webkit-scrollbar,
+html.lumen:is(.lumen-sb-none, .lumen-sb-wait).lumen-sb-legacy body::-webkit-scrollbar { width: 0; }
+html.lumen:is(:not(.lumen-mac):not(:has(> body.isMac)), .lumen-sb-legacy)::-webkit-scrollbar-track,
+html.lumen:is(:not(.lumen-mac):not(:has(> body.isMac)), .lumen-sb-legacy)::-webkit-scrollbar-corner,
+html.lumen:not(.lumen-mac) body:not(.isMac)::-webkit-scrollbar-track,
+html.lumen:not(.lumen-mac) body:not(.isMac)::-webkit-scrollbar-corner,
+html.lumen.lumen-sb-legacy body::-webkit-scrollbar-track,
+html.lumen.lumen-sb-legacy body::-webkit-scrollbar-corner { background: transparent; }
+html.lumen:is(:not(.lumen-mac):not(:has(> body.isMac)), .lumen-sb-legacy)::-webkit-scrollbar-thumb,
+html.lumen:not(.lumen-mac) body:not(.isMac)::-webkit-scrollbar-thumb,
+html.lumen.lumen-sb-legacy body::-webkit-scrollbar-thumb {
+  border: 3px solid transparent; border-radius: 10px; background: color-mix(in srgb, var(--l-text) 24%, transparent) padding-box; }
+html.lumen:is(:not(.lumen-mac):not(:has(> body.isMac)), .lumen-sb-legacy)::-webkit-scrollbar-thumb:hover,
+html.lumen:not(.lumen-mac) body:not(.isMac)::-webkit-scrollbar-thumb:hover,
+html.lumen.lumen-sb-legacy body::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--l-text) 40%, transparent); }
+
+html.lumen:not(.lumen-reviewer) a { color: var(--l-accent); text-decoration: none; }
+
+/* Buttons: feedback on press, not release */
+html.lumen:not(.lumen-reviewer) button,
+html.lumen .but,
+html.lumen:not(.lumen-reviewer) input[type=button] {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--l-text);
+  background: var(--l-surface-solid);
+  border: 1px solid var(--l-border);
+  border-radius: 999px;
+  padding: 8px 16px;
+  min-height: 32px;
+  box-shadow: 0 1px 1px rgba(0,0,0,.04);
+  cursor: pointer;
+  transition: transform 100ms ease-out, background-color 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+html.lumen:not(.lumen-reviewer) button:hover { background: color-mix(in srgb, var(--l-surface-solid) 92%, var(--l-text)); }
+html.lumen:not(.lumen-reviewer) button:active { transform: scale(0.96); transition-duration: 60ms; }
+html.lumen button:focus-visible { outline: 2px solid var(--l-accent); outline-offset: 2px; }
+/* Anki's own page style takes every button's outline away (webview.css: button { outline: none !important }), so
+   in Anki no button ring would show without this. Menus that mark the keyboard with a fill keep theirs. */
+html.lumen button:focus-visible:not(:is(.ptabs-seg, .me-pop, .h-menu, .dn-menu, .dn-newm, .dn-sortm) button) {
+  outline-color: var(--l-accent) !important; outline-style: solid !important; outline-width: 2px !important; }
+
+/* ---------- Top toolbar ------------------------------------------------- */
+/* The bar is not a strip of its own: its view shows exactly what the page below it shows (the same tint, the
+   card page's own colour while you review, or the same slice of your picture), so the controls float on the
+   page with no band and no edge. On it: one long glass capsule (Decks · Add · Browse · Stats · Sync · More) and,
+   either side, smaller capsules of the same material (Remote on the left; Timer, Explain and your picture on the right). */
+html.lumen-toolbar body { background: var(--l-bg) !important; transition: background 300ms ease; margin: 0 !important; }
+html.lumen-toolbar.lumen-under body { background: var(--l-under) !important; }   /* a card page with its own colour (topbar.py) */
+html.lumen-toolbar, html.lumen-toolbar body {
+  --lb-h: 46px;   /* the bar: never changes, whatever the width */
+  --lc-h: 36px;   /* the capsule */
+  --lc-i: 30px;   /* its items (3px inside its edge, so their round ends sit concentric with the capsule's) */
+  --ls-h: 32px;   /* the side capsules and your picture */
+  --lc-hl: color-mix(in srgb, var(--l-text) 8%, transparent);   /* the highlight under the item you point at */
+  --lc-edge: var(--l-border);
+  /* a hairline of light on the top edge, a soft contact shadow; small enough to end inside the bar (no cut-off
+     shadow line where the bar's view meets the page) */
+  --lc-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 .5px 1.5px rgba(0,0,0,.08), 0 2px 6px -2px rgba(0,0,0,.14);
+}
+html.lumen-toolbar .header, html.lumen-toolbar #header { border: 0 !important; }
+html.lumen-toolbar .toolbar {
+  position: relative;
+  background: var(--l-glass) !important;
+  -webkit-backdrop-filter: var(--l-glass-blur) !important; backdrop-filter: var(--l-glass-blur) !important;
+  border: 1px solid var(--lc-edge) !important;
+  border-radius: 999px !important;
+  box-shadow: var(--lc-shadow) !important;
+  padding: 0 2px !important;
+}
+html.lumen-toolbar .hitem {
+  position: relative; z-index: 1;
+  color: var(--l-text-2) !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  font-weight: 500 !important;
+  font-size: 13px;
+  letter-spacing: .005em;
+  padding: 0 13px !important;
+  margin: 0;
+  border-radius: 999px;
+  text-decoration: none !important;
+  transition: background-color 160ms ease, color 160ms ease, transform 120ms ease-out;
+}
+html.lumen-toolbar .hitem:hover { background: var(--lc-hl) !important; color: var(--l-text) !important; }
+html.lumen-toolbar .hitem:active { transform: scale(.95); transition-duration: 60ms; }
+html.lumen-toolbar #lumen_dash, html.lumen-toolbar #lumen_chat { color: var(--l-accent) !important; }
+/* The highlight glides from item to item (topbar.js moves it on a critically damped spring, from wherever it is,
+   so it can be redirected mid-flight). It is the capsule's ::before, under the items' text. Without it (reduced
+   motion, or before topbar.js runs) each item fades its own highlight in and out instead. */
+html.lumen-toolbar .toolbar::before {
+  content: ""; position: absolute; left: 0; top: 50%; z-index: 0; pointer-events: none;
+  width: calc(var(--gw, 0) * 1px); height: var(--lc-i); border-radius: 999px; background: var(--lc-hl);
+  transform: translate(calc(var(--gx, 0) * 1px), -50%) scale(var(--gs, 1)); opacity: var(--go, 0);
+}
+html.lumen-toolbar:not(.lumen-glide) .toolbar::before { display: none; }
+html.lumen-toolbar.lumen-glide .toolbar .hitem:hover, html.lumen-toolbar.lumen-glide .toolbar .hitem:active { background: transparent !important; }
+@media (prefers-contrast: more) {
+  html.lumen-toolbar, html.lumen-toolbar body { --lc-edge: color-mix(in srgb, var(--l-text) 38%, transparent); --lc-hl: color-mix(in srgb, var(--l-text) 14%, transparent); }
+  html.lumen-toolbar .hitem { color: var(--l-text) !important; }
+}
+
+/* ---------- Deck browser ----------------------------------------------- */
+html.lumen-decks body { padding: 0 24px 24px; }
+:is(html.lumen-decks center > table, html.lumen-decks .h-decks.classic table) {
+  border-collapse: separate !important;
+  border-spacing: 0;
+  width: min(760px, 100%);
+  background: var(--l-surface);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--l-border);
+  border-radius: var(--l-radius);
+  box-shadow: var(--l-shadow);
+  padding: 6px;
+  margin-top: 14px;
+  animation: lumen-rise calc(840ms * var(--l-motion, 1)) cubic-bezier(.2,.8,.2,1) both;
+}
+:is(html.lumen-decks center > table, html.lumen-decks .h-decks.classic table) th {
+  color: var(--l-text-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  padding: 10px 10px 8px;
+}
+:is(html.lumen-decks center > table, html.lumen-decks .h-decks.classic table) tr.deck td { padding: 7px 10px; border: 0; transition: background-color 140ms ease; }
+:is(html.lumen-decks center > table, html.lumen-decks .h-decks.classic table) tr.deck td:first-child { border-radius: var(--l-radius-sm) 0 0 var(--l-radius-sm); }
+:is(html.lumen-decks center > table, html.lumen-decks .h-decks.classic table) tr.deck td:last-child { border-radius: 0 var(--l-radius-sm) var(--l-radius-sm) 0; }
+:is(html.lumen-decks center > table, html.lumen-decks .h-decks.classic table) tr.deck:hover td { background: var(--l-surface-hover) !important; }
+:is(html.lumen-decks center > table, html.lumen-decks .h-decks.classic table) tr.current td { background: var(--l-accent-soft) !important; }
+:is(html.lumen-decks center > table, html.lumen-decks .h-decks.classic table) tr.current a.deck { font-weight: 600; }
+html.lumen-decks a.deck { color: var(--l-text) !important; font-weight: 500; font-size: 14px; }
+html.lumen-decks a.collapse { color: var(--l-text-3) !important; text-decoration: none; }
+html.lumen-decks .new-count, html.lumen-decks .learn-count, html.lumen-decks .review-count, html.lumen-decks .zero-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 13px;
+}
+html.lumen-decks .new-count { color: var(--l-new) !important; }
+html.lumen-decks .learn-count { color: var(--l-learn) !important; }
+html.lumen-decks .review-count { color: var(--l-review) !important; }
+html.lumen-decks .zero-count { color: var(--l-text-3) !important; opacity: .55; }
+html.lumen-decks .gears, html.lumen-decks .opts { opacity: .35; transition: opacity 140ms ease; }
+html.lumen-decks tr.deck:hover .gears, html.lumen-decks tr.deck:hover .opts { opacity: .9; }
+html.lumen-decks .filtered { color: var(--l-accent) !important; }
+html.lumen-decks #studiedToday, html.lumen-decks .studied-today { color: var(--l-text-2); font-size: 13px; }
+
+/* ---------- Overview ---------------------------------------------------- */
+html.lumen-overview body { padding: 24px; }
+html.lumen-overview center {
+  display: block;
+  max-width: 560px;
+  margin: 24px auto;
+  padding: 28px 28px 22px;
+  background: var(--l-surface);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--l-border);
+  border-radius: 20px;
+  box-shadow: var(--l-shadow-lg);
+  animation: lumen-rise calc(840ms * var(--l-motion, 1)) cubic-bezier(.2,.8,.2,1) both;
+}
+html.lumen-overview h3 { font-size: 26px; line-height: 1.1; letter-spacing: -0.02em; font-weight: 700; margin: 0 0 18px; }
+html.lumen-overview td { font-size: 14px; color: var(--l-text-2); padding: 3px 8px; }
+html.lumen-overview .new-count, html.lumen-overview .learn-count, html.lumen-overview .review-count { font-weight: 700; font-size: 20px; font-variant-numeric: tabular-nums; }
+html.lumen-overview .new-count { color: var(--l-new) !important; }
+html.lumen-overview .learn-count { color: var(--l-learn) !important; }
+html.lumen-overview .review-count { color: var(--l-review) !important; }
+html.lumen-overview #study, html.lumen-overview .but#study {
+  margin-top: 18px;
+  font-size: 15px; font-weight: 600;
+  padding: 12px 36px; min-height: 44px;
+  color: var(--l-accent-ink);
+  background: var(--l-accent);
+  border-color: transparent;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--l-accent) 35%, transparent);
+}
+html.lumen-overview #study:hover { background: color-mix(in srgb, var(--l-accent) 88%, white); }
+html.lumen-overview .descfont { color: var(--l-text-2); font-size: 14px; line-height: 1.5; text-align: left; }
+
+/* ---------- Reviewer ---------------------------------------------------- */
+/* Optional: tint the card page to the theme (config "theme_cards"). Only the
+   page background + default text colour. The template's own colours win
+   wherever it sets them on inner elements. */
+html.lumen-reviewer.lumen-theme-cards body.card { background-color: var(--l-bg) !important; color: var(--l-text) !important; transition: background-color 400ms ease, color 400ms ease; }
+/* ...from the page's first frame, before Anki gives the body its card classes: the cards page used to open in Anki's
+   own colour (white in its light mode) and fade into the theme's over 400 ms, a white flash in a dark theme */
+html.lumen-reviewer.lumen-theme-cards body { background-color: var(--l-bg) !important; color: var(--l-text) !important; }
+/* (opacity only: a transform, or will-change: transform, would make the card box the frame for the note type's own
+   fixed parts. AnKing's tag bar, fixed to the window's bottom edge, then sat at the bottom of the card, on top of a
+   short card's text, which couldn't be selected or copied.) */
+html.lumen-reviewer #qa { will-change: opacity; }
+/* (and not drawn while it's still empty: Anki 23.10 shows the cards page some frames before the first card, and its
+   empty glass box blinked where the card goes before the card faded in) */
+html.lumen-reviewer #qa:empty { visibility: hidden; }
+html.lumen-reviewer hr#answer { border: 0; height: 1px; background: var(--l-border); margin: 1.2em 0; }
+
+/* Bottom bars (reviewer + deck browser + overview) */
+html.lumen-bottom body { background: var(--l-bg) !important; }   /* the same as the top bar: no line across it */
+
+/* ---------- Focus: the picture behind your decks, a deck's page and the cards goes soft (frosted) ----------
+   Every view takes the same frosted layer, so the window stays one piece of glass: the window's one picture,
+   blurred and lightly tinted, reaching past each view (--lf-pad) so the blur runs on across the seams. It frosts in
+   when you turn Focus on, stays put as you go between your decks, a deck's page and its cards (html.lumen-frost-keep:
+   the new page starts frosted), and frosts out when you turn it off (html.lumen-frost-out, focus.py) or leave for a
+   screen without it. The top bar knows it is above one of these screens by html.lumen-study (theme.py).
+   The layer is body::after on the card page and the bars, and html::before on your decks and a deck's page, whose
+   body::before and body::after are their soft top and bottom edges: frosted too while Focus is on (below).
+   The frost is a picture made once (background.py make_frost: --lf-img, with --lf-filter none and no --lf-pad, set
+   with the picture's placement), so nothing is blurred while you study; until it's made, the picture is blurred
+   live, reaching past each view (--lf-pad) so the blur runs on across the seams. */
+html.lumen { --lf-blur: 31px; --lf-pad: 80px; --lf-in: calc(480ms * var(--l-motion, 1)); --lf-out: calc(520ms * var(--l-motion, 1));
+  --lf-img: var(--lbg-url); --lf-filter: blur(var(--lf-blur)) saturate(130%);
+  --l-frost-tint: linear-gradient(color-mix(in srgb, var(--l-bg) 55%, transparent), color-mix(in srgb, var(--l-bg) 55%, transparent)); }
+html.lumen-bgimg.lumen-reviewer body::after,
+html.lumen-bgimg.lumen-bottom body::after,
+html.lumen-bgimg.lumen-toolbar.lumen-study body::after,
+html.lumen-bgimg.lumen-page:is(.lumen-decks, .lumen-overview)::before,
+html.lumen.lumen-bgimg.lumen-frost-out:not(.lumen-page) body::after {
+  content: ""; position: fixed; inset: calc(-1 * var(--lf-pad)); z-index: -1; pointer-events: none;
+  background-image: var(--l-frost-tint), var(--lf-img); background-repeat: no-repeat;
+  background-size: 100% 100%, var(--lbg-size);
+  background-position: 0 0, calc(var(--lbg-x) + var(--lf-pad)) calc(var(--lbg-y) + var(--lf-pad));
+  filter: var(--lf-filter);
+  opacity: 0; transition: opacity var(--lf-out) ease;
+}
+/* A picture theme's base colour (the page's background colour, under its picture: background.py base_colours,
+   lumen.js paintEdge): what shows in a scrollbar's gutter and, for a frame, where a view grows before its page has
+   drawn there (the bars change height between screens). The picture's colour at that edge as it shows there: the
+   right edge while the page scrolls, else the bottom; clear, or frosted where Focus frosts this view. */
+html.lumen.lumen-bgimg { --l-base: var(--l-edge-b, transparent); }
+html.lumen.lumen-bgimg:not(.lumen-sb-none) { --l-base: var(--l-edge, var(--l-edge-b, transparent)); }
+html.lumen.lumen-bgimg.lumen-focus:is(.lumen-reviewer, .lumen-bottom, .lumen-toolbar.lumen-study, .lumen-page.lumen-decks, .lumen-page.lumen-overview) {
+  --l-base: var(--l-edge-bf, var(--l-edge-b, transparent)); }
+html.lumen.lumen-bgimg.lumen-focus:not(.lumen-sb-none):is(.lumen-reviewer, .lumen-bottom, .lumen-toolbar.lumen-study, .lumen-page.lumen-decks, .lumen-page.lumen-overview) {
+  --l-base: var(--l-edge-f, var(--l-edge-bf, var(--l-edge-b, transparent))); }
+html.lumen.lumen-bgimg.lumen-focus:is(.lumen-reviewer, .lumen-bottom, .lumen-toolbar.lumen-study) body::after,
+html.lumen.lumen-bgimg.lumen-focus.lumen-page:is(.lumen-decks, .lumen-overview)::before {
+  opacity: 1; animation: lumen-frost-in var(--lf-in) ease var(--lf-delay, 0ms) backwards;
+}
+/* (getting ready to frost, focus.py: drawn once, out of sight, so it starts with the others rather than a while after) */
+html.lumen.lumen-bgimg.lumen-frost-warm:not(.lumen-focus):is(.lumen-reviewer, .lumen-bottom, .lumen-toolbar.lumen-study) body::after,
+html.lumen.lumen-bgimg.lumen-frost-warm:not(.lumen-focus).lumen-page:is(.lumen-decks, .lumen-overview)::before { opacity: .01; transition: none; }
+html.lumen.lumen-bgimg.lumen-focus.lumen-frost-keep:is(.lumen-reviewer, .lumen-bottom, .lumen-toolbar.lumen-study) body::after,
+html.lumen.lumen-bgimg.lumen-focus.lumen-frost-keep.lumen-page:is(.lumen-decks, .lumen-overview)::before { animation: none; }
+/* (Focus flipped on your decks or a deck's page, focus.py: straight to the new look, under a picture of the window
+   that dissolves away) */
+html.lumen.lumen-frost-now:is(.lumen-reviewer, .lumen-bottom, .lumen-toolbar.lumen-study) body::after,
+html.lumen.lumen-frost-now.lumen-page:is(.lumen-decks, .lumen-overview)::before { transition: none !important; animation: none !important; }
+html.lumen.lumen-bgimg.lumen-frost-out:not(.lumen-page) body::after,
+html.lumen.lumen-bgimg.lumen-frost-out.lumen-page:is(.lumen-decks, .lumen-overview)::before { animation: lumen-frost-out var(--lf-out) ease var(--lf-delay, 0ms) both; }
+/* the soft edges of your decks and a deck's page, frosted while Focus is on: the same frost, so the list dissolves
+   into the bars as it does over the clear picture (never while the startup curtain holds: that is body::before too) */
+html.lumen.lumen-bgimg.lumen-focus.lumen-page:is(.lumen-decks, .lumen-overview):not(.lumen-intro-hold):not(.lumen-intro-out) body::before,
+html.lumen.lumen-bgimg.lumen-focus.lumen-page:is(.lumen-decks, .lumen-overview) body::after {
+  left: calc(-1 * var(--lf-pad)); right: calc(-1 * var(--lf-pad)); height: calc(var(--lf-pad) + 18px);
+  background: var(--l-frost-tint), var(--lf-img) no-repeat; background-size: 100% 100%, var(--lbg-size);
+  filter: var(--lf-filter);
+}
+html.lumen.lumen-bgimg.lumen-focus.lumen-page:is(.lumen-decks, .lumen-overview):not(.lumen-intro-hold):not(.lumen-intro-out) body::before {
+  top: calc(-1 * var(--lf-pad));
+  background-position: 0 0, calc(var(--lbg-x) + var(--lf-pad)) calc(var(--lbg-y) + var(--lf-pad));
+  -webkit-mask-image: linear-gradient(#000 calc(var(--lf-pad) + 4.5px), transparent); mask-image: linear-gradient(#000 calc(var(--lf-pad) + 4.5px), transparent);
+}
+html.lumen.lumen-bgimg.lumen-focus.lumen-page:is(.lumen-decks, .lumen-overview) body::after {
+  bottom: calc(-1 * var(--lf-pad));
+  background-position: 0 0, calc(var(--lbg-x) + var(--lf-pad)) calc(var(--lbg-y) - 100vh + 18px);
+  -webkit-mask-image: linear-gradient(transparent, #000 13.5px); mask-image: linear-gradient(transparent, #000 13.5px);
+}
+@keyframes lumen-frost-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lumen-frost-out { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-transparency: reduce) {
+  html.lumen-bgimg.lumen-reviewer body::after, html.lumen-bgimg.lumen-bottom body::after, html.lumen-bgimg.lumen-toolbar.lumen-study body::after,
+  html.lumen-bgimg.lumen-page:is(.lumen-decks, .lumen-overview)::before, html.lumen.lumen-bgimg.lumen-frost-out:not(.lumen-page) body::after,
+  html.lumen.lumen-bgimg.lumen-focus.lumen-page:is(.lumen-decks, .lumen-overview):not(.lumen-intro-hold):not(.lumen-intro-out) body::before,
+  html.lumen.lumen-bgimg.lumen-focus.lumen-page:is(.lumen-decks, .lumen-overview) body::after {
+    background-image: none; background-color: var(--l-surface-solid); filter: none; }
+}
+
+html.lumen-bottom #outer { border: 0 !important; }
+html.lumen.lumen-bottom button {
+  height: 30px; min-height: 0; padding: 0 14px; min-width: 64px; margin: 6px 4px;
+  font-size: 12.5px;
+}
+html.lumen-bottom #outer, html.lumen-bottom table { border-spacing: 0; }
+html.lumen-bottom #header { box-sizing: border-box; }   /* (its padding inside its 100%: the buttons centred, nothing past the edge) */
+html.lumen-bottom #ansbut, html.lumen-bottom button#ansbut {
+  min-width: 150px; height: 32px; font-weight: 600; font-size: 13px;
+  color: var(--l-accent-ink); background: var(--l-accent); border-color: transparent;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--l-accent) 30%, transparent);
+}
+html.lumen-bottom button[data-ease] { font-weight: 600; border-width: 1px; min-width: 72px; }
+html.lumen-bottom button[data-ease="1"] { color: var(--l-again); border-color: color-mix(in srgb, var(--l-again) 35%, transparent); background: color-mix(in srgb, var(--l-again) 9%, var(--l-surface-solid)); }
+html.lumen-bottom button[data-ease="2"] { color: var(--l-hard);  border-color: color-mix(in srgb, var(--l-hard) 35%, transparent);  background: color-mix(in srgb, var(--l-hard) 9%, var(--l-surface-solid)); }
+html.lumen-bottom button[data-ease="3"] { color: var(--l-good);  border-color: color-mix(in srgb, var(--l-good) 35%, transparent);  background: color-mix(in srgb, var(--l-good) 9%, var(--l-surface-solid)); }
+html.lumen-bottom button[data-ease="4"] { color: var(--l-easy);  border-color: color-mix(in srgb, var(--l-easy) 35%, transparent);  background: color-mix(in srgb, var(--l-easy) 9%, var(--l-surface-solid)); }
+html.lumen-bottom button[data-ease]:hover { filter: brightness(1.05); box-shadow: var(--l-shadow); }
+html.lumen-bottom .nobold, html.lumen-bottom .stattxt, html.lumen-bottom #time { color: var(--l-text-3) !important; font-size: 11px; font-variant-numeric: tabular-nums; }
+
+/* ---------- Heatmap + tooltip (shared) ---------------------------------- */
+.lumen-heat { width: 100%; height: auto; display: block; }
+.lumen-heat rect { rx: 2.5px; transition: opacity 120ms ease; }
+.lumen-heat rect:hover { stroke: var(--l-text); stroke-width: 1.2; }
+.lumen-legend { display: flex; justify-content: flex-end; align-items: center; gap: 4px; font-size: 11px; color: var(--l-text-3); margin-top: 6px; }
+.lumen-legend i { width: 10px; height: 10px; border-radius: 2.5px; display: inline-block; }
+.lumen-tip {
+  position: fixed; pointer-events: none; z-index: 9999; padding: 6px 10px; border-radius: 10px;
+  background: var(--l-glass-thick); -webkit-backdrop-filter: var(--l-glass-blur-thick); backdrop-filter: var(--l-glass-blur-thick);
+  color: var(--l-text); border: 1px solid var(--l-border);
+  box-shadow: var(--l-glass-shadow); font-size: 12px; font-weight: 550; white-space: nowrap; opacity: 0; transform: translateY(4px);
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+.lumen-tip.on { opacity: 1; transform: none; }
+
+/* ---------- Theme switcher flourish ------------------------------------ */
+.lumen-wash {
+  position: fixed; inset: 0; pointer-events: none; z-index: 9998;
+  background: radial-gradient(circle at var(--x, 50%) var(--y, 0%), var(--l-accent-soft), transparent 55%);
+  animation: lumen-wash 700ms ease-out forwards;
+}
+
+/* ---------- Motion ------------------------------------------------------ */
+@keyframes lumen-rise { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes lumen-wash { from { opacity: 1; } to { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  html.lumen *, html.lumen *::before, html.lumen *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :is(html.lumen-decks center > table, html.lumen-decks .h-decks.classic table), html.lumen-overview center, html.lumen .h-tile, html.lumen .h-card {
+    background: var(--l-surface-solid) !important; backdrop-filter: none !important;
+  }
+}
+
+/* ---------- Home: deck navigator (replaces the nested deck tree) -------- */
+/* One line: the path on the left, the column names over their numbers, and New plus View and sort in the space
+   above each row's own tools, so the path keeps the room */
+.dn-head { display: flex; align-items: center; gap: 4px; padding: 6px 6px 8px 8px; border-bottom: 1px solid var(--l-border); margin-bottom: 4px; }
+.dn-acts { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex: none; width: 130px; }   /* = the tools and chevron columns */
+html.lumen:not(.lumen-reviewer) .dn-acts button.dn-b.dn-new, html.lumen:not(.lumen-reviewer) .dn-acts button.dn-b.dn-sort { margin-right: 0; }
+.dn-crumbs { flex: 1; min-width: 0; display: flex; align-items: center; gap: 3px; overflow: hidden; white-space: nowrap; }
+.dn-crumb { padding: 3px 7px; border-radius: 6px; font-size: 13px; font-weight: 600; color: var(--l-text-2); cursor: default; overflow: hidden; text-overflow: ellipsis; transition: background-color 120ms ease, color 120ms ease; }
+.dn-crumb:hover { background: var(--l-surface-hover); color: var(--l-text); }
+.dn-crumb, .dn-sep { flex: 0 1 auto; min-width: 0; }
+.dn-crumb:not(.cur) { min-width: 2.6em; flex-shrink: 20; }   /* the folders above shrink first ... */
+.dn-crumb.more { min-width: 0; flex-shrink: 0; letter-spacing: .05em; }
+.dn-menu-sep { height: 1px; margin: 4px 6px; background: var(--l-border); }
+.dn-sortm .vi { width: 16px; height: 16px; display: grid; place-items: center; color: var(--l-text-3); }
+.dn-sortm .vi svg { width: 14px; height: 14px; }
+html.lumen .dn-sortm button:hover .vi, html.lumen .dn-sortm button:focus-visible .vi { color: inherit; }
+.dn-crumb.cur { flex-shrink: 0; max-width: calc(100% - 8.5em); }   /* ... the one you're in keeps its room (an ellipsis only past that) */
+.dn-crumb.cur:first-child { max-width: 100%; }
+.dn-crumbs { container-type: inline-size; }
+@container (max-width: 250px) {   /* too tight for a path: just the folder you're in (Back goes up) */
+  .dn-crumb:not(.cur), .dn-sep { display: none; }
+  .dn-crumb.cur { max-width: 100%; flex-shrink: 1; }
+}
+.dn-sep { flex-shrink: 0; }
+.dn-crumb.cur { color: var(--l-text); font-size: 15px; letter-spacing: -0.01em; }
+.dn-sep { color: var(--l-text-3); font-size: 12px; }
+.dn-lbl { width: 54px; text-align: center; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--l-text-3); flex: none; }
+.dn-lbl.sp { width: 44px; }
+.dn-sec { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--l-text-3); padding: 10px 10px 4px; }
+html.lumen:not(.lumen-reviewer) button.dn-b { all: unset; width: 26px; height: 26px; border-radius: 7px; display: inline-grid; place-items: center; color: var(--l-text-3); cursor: default; flex: none;
+  transition: background-color 120ms ease, color 120ms ease, transform 90ms ease-out; }
+html.lumen:not(.lumen-reviewer) button.dn-b:hover { background: var(--l-surface-hover); color: var(--l-text); }
+html.lumen:not(.lumen-reviewer) button.dn-b:active { transform: scale(.9); }
+.dn-b svg { width: 15px; height: 15px; }
+html.lumen:not(.lumen-reviewer) button.dn-back.off { visibility: hidden; width: 0; }
+.dn-row { display: flex; align-items: center; gap: 4px; min-height: 38px; padding: 0 6px 0 10px; border-radius: 10px; cursor: default; transition: background-color 120ms ease; }
+.dn-row:hover { background: var(--l-surface-hover); }
+.dn-row:active { background: color-mix(in srgb, var(--l-text) 9%, transparent); }
+.dn-row.cur { background: var(--l-accent-soft); }
+.dn-ic { width: 22px; flex: none; display: grid; place-items: center; color: var(--l-text-3); }
+.dn-ic.f { color: var(--l-accent); }
+.dn-ic svg { width: 16px; height: 16px; }
+.dn-name { flex: 1; min-width: 0; padding: 6px 4px; }
+.dn-name .nm { display: block; font-size: 14px; font-weight: 500; color: var(--l-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dn-row.cur .nm { font-weight: 650; }
+.dn-name .pth { display: block; font-size: 11.5px; color: var(--l-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* right of the counts: ☆ · suspend · ⚙. Each shows on hover, and stays while it's "on" (a favorite, a suspended deck) */
+.dn-tools { display: flex; justify-content: flex-end; gap: 0; margin-left: 4px; flex: none; width: 78px; }   /* one width, so every row's numbers line up under the labels */
+html.lumen:not(.lumen-reviewer) .dn-tools button.dn-b { opacity: 0; transition: opacity 120ms ease, background-color 120ms ease; }
+html.lumen:not(.lumen-reviewer) .dn-row:hover .dn-tools button.dn-b, html.lumen:not(.lumen-reviewer) .dn-tools button.dn-b.on,
+html.lumen:not(.lumen-reviewer) .dn-tools button.dn-b:focus-visible { opacity: 1; }
+.dn-tools .dn-b.none { visibility: hidden; }
+html.lumen:not(.lumen-reviewer) button.dn-b.susp.on { color: var(--l-hard); }
+html.lumen:not(.lumen-reviewer) button.dn-b.susp.on.some { color: color-mix(in srgb, var(--l-hard) 60%, var(--l-text-3)); }
+.dn-lbl.tl { width: 82px; }
+html.lumen:not(.lumen-reviewer) button.dn-b.star.on { color: #f5b301; }
+/* a mixed deck's choice: a small glass menu that grows from the button */
+.dn-menu { position: absolute; z-index: 9990; display: flex; flex-direction: column; min-width: 190px; padding: 5px; border-radius: 12px;
+  border: 1px solid var(--l-border); background: var(--l-glass-thick); -webkit-backdrop-filter: var(--l-glass-blur-thick); backdrop-filter: var(--l-glass-blur-thick);
+  box-shadow: var(--l-glass-shadow-lg, var(--l-shadow-lg)); }
+html.lumen .dn-menu button { all: unset; padding: 8px 10px; border-radius: 8px; font-size: 13px; font-weight: 550; color: var(--l-text); cursor: default; }
+html.lumen .dn-menu button:hover, html.lumen .dn-menu button:focus-visible { background: var(--l-accent); color: var(--l-accent-ink); }
+html.lumen .dn-menu button:active { transform: scale(.98); }
+.dn-c { width: 54px; text-align: center; font-size: 13.5px; font-weight: 650; font-variant-numeric: tabular-nums; flex: none; }
+.dn-c.new { color: var(--l-new); } .dn-c.lrn { color: var(--l-learn); } .dn-c.rev { color: var(--l-review); }
+.dn-c.zero { color: var(--l-text-3); opacity: .45; font-weight: 500; }
+@media (max-width: 620px) { .dn-lbl, .dn-c.lrn { display: none; } }
+
+/* ---------- Top bar: the side trays (left: Remote · right: Timer, Explain, your picture) ---------- */
+html.lumen-toolbar .right-tray, html.lumen-toolbar .tray-item { display: flex; align-items: center; }
+html.lumen-toolbar .right-tray { gap: 8px; justify-content: flex-end; padding: 0 12px 0 0; }
+/* the side capsules: the big capsule's material, a little smaller */
+html.lumen-toolbar .lumen-tray-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: var(--ls-h); box-sizing: border-box; padding: 0 13px; border-radius: 999px; text-decoration: none !important;
+  font-size: 12.5px; font-weight: 600; color: var(--l-text) !important; background: var(--l-glass); border: 1px solid var(--lc-edge);
+  -webkit-backdrop-filter: var(--l-glass-blur); backdrop-filter: var(--l-glass-blur); box-shadow: var(--lc-shadow); font-variant-numeric: tabular-nums; cursor: pointer;
+  transition: background-color 160ms ease, transform 120ms ease-out;
+}
+html.lumen-toolbar .lumen-tray-btn:hover { background: color-mix(in srgb, var(--l-surface-solid) 94%, var(--l-text)); }
+html.lumen-toolbar .lumen-tray-btn:active { transform: scale(.95); transition-duration: 60ms; }
+html.lumen-toolbar .lumen-tray-btn svg { width: 14px; height: 14px; flex: none; }
+html.lumen-toolbar .lumen-tray-btn.chat { color: var(--l-accent) !important; }
+/* the Timer chip: while a session is on, its progress traces the chip's outline */
+html.lumen-toolbar .lumen-tray-btn.pomo { position: relative; }
+html.lumen-toolbar .lumen-tray-btn.pomo.on { border-color: transparent; padding-left: 13px; padding-right: 13px; }
+html.lumen-toolbar .lumen-tray-btn.pomo .t { font-variant-numeric: tabular-nums; font-weight: 650; min-width: 4.1ch; text-align: center; letter-spacing: -0.01em; }
+html.lumen-toolbar .lumen-tray-btn svg.pomo-edge { position: absolute; left: 0; top: 0; width: auto; height: auto; pointer-events: none; overflow: visible; }
+html.lumen-toolbar .pomo-edge path { fill: none; stroke-width: 2.2; stroke-linecap: round; }
+html.lumen-toolbar .pomo-edge .trk { stroke: color-mix(in srgb, var(--l-text) 13%, transparent); }
+html.lumen-toolbar .pomo-edge .arc { stroke: var(--l-accent); transition: stroke-dasharray 1s linear; }
+html.lumen-toolbar .lumen-tray-btn.pomo.brk .pomo-edge .arc { stroke: var(--l-good); }
+html.lumen-toolbar .lumen-tray-btn.pomo:not(.run) .pomo-edge .arc { opacity: .55; }
+html.lumen-toolbar .lumen-tray-btn .ph { font-size: 11px; font-weight: 600; color: var(--l-text-3); }
+html.lumen-toolbar .lumen-tray-btn .ph.brk { color: var(--l-good); }
+/* the Phone remote (top left): a small green dot on the phone's corner while it's on; it pops in and out, no looping */
+html.lumen-toolbar .lumen-tray-btn.remote .rm-ic { position: relative; display: grid; place-items: center; flex: none; font-style: normal; }
+html.lumen-toolbar .lumen-tray-btn.remote .rm-dot { position: absolute; left: calc(73% - 3px); top: calc(12% - 3.5px); width: 7px; height: 7px; box-sizing: border-box;
+  border-radius: 50%; background: var(--l-good, #2f9e44); box-shadow: 0 0 0 1.5px var(--l-surface-solid, #fff); opacity: 0; scale: .3; pointer-events: none;
+  transition: opacity 160ms ease, scale 280ms cubic-bezier(.2,.8,.2,1); }
+html.lumen-toolbar .lumen-tray-btn.remote.live .rm-dot { opacity: 1; scale: 1; }
+@media (prefers-reduced-motion: reduce) { html.lumen-toolbar .lumen-tray-btn.remote .rm-dot { scale: 1; transition: opacity 200ms ease; } }
+@media (prefers-contrast: more) { html.lumen-toolbar .lumen-tray-btn.remote .rm-dot { box-shadow: 0 0 0 1.5px var(--l-text); } }
+/* while its chooser (Phone or Physical remote) is open, the button stays lit, like More with its menu */
+html.lumen-toolbar .lumen-tray-btn.remote.open { background: color-mix(in srgb, var(--l-surface-solid) 88%, var(--l-text)); }
+html.lumen-toolbar.lumen-dock-compact :is(.left-tray, .right-tray) .lumen-tray-btn.remote.open { background: var(--lc-hl); }
+/* Focus (right of Remote): a crescent moon, an outline while off; on, it fills and the capsule takes the accent's tint.
+   The lit moon and label are the accent deepened toward the text colour (darker on light themes, lighter on dark), so
+   they stay readable on that tint: 4.5:1 or better in every theme.
+   topbar.js drives the fill (--fm, 0 to 1) and the moon's press dip (--fs) on springs; with reduced motion the fill cross-fades. */
+html.lumen-toolbar .lumen-tray-btn.focus .fm-ic { overflow: visible; scale: var(--fs, 1); }
+html.lumen-toolbar .lumen-tray-btn.focus .fm-fill { opacity: var(--fm, 0); }
+html.lumen-toolbar .lumen-tray-btn.focus.lit { --fm: 1; color: color-mix(in srgb, var(--l-accent) 55%, var(--l-text)) !important; background: color-mix(in srgb, var(--l-accent) 16%, var(--l-glass));
+  border-color: color-mix(in srgb, var(--l-accent) 32%, var(--lc-edge)); }
+html.lumen-toolbar .lumen-tray-btn.focus.lit:hover { background: color-mix(in srgb, var(--l-accent) 22%, var(--l-glass)); }
+html.lumen-toolbar.lumen-dock-compact :is(.left-tray, .right-tray) .lumen-tray-btn.focus.lit { background: color-mix(in srgb, var(--l-accent) 16%, transparent); }
+html.lumen-toolbar.lumen-dock-compact :is(.left-tray, .right-tray) .lumen-tray-btn.focus.lit:hover { background: color-mix(in srgb, var(--l-accent) 22%, transparent); }
+@media (prefers-reduced-motion: reduce) { html.lumen-toolbar .lumen-tray-btn.focus .fm-fill { transition: opacity 180ms ease; } }
+@media (prefers-contrast: more) { html.lumen-toolbar .lumen-tray-btn.focus.lit { border-color: var(--l-accent); } }
+html.lumen-toolbar .lumen-tray-avatar {
+  width: var(--ls-h); height: var(--ls-h); box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; text-decoration: none !important; cursor: pointer;
+  font-size: 11.5px; font-weight: 700; color: var(--l-accent-ink) !important; letter-spacing: .02em;
+  background: linear-gradient(135deg, var(--l-accent), color-mix(in srgb, var(--l-accent) 55%, #b388ff));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 1px 2px rgba(0,0,0,.1), 0 2px 6px -2px color-mix(in srgb, var(--l-accent) 55%, transparent);
+  transition: transform 120ms ease-out;
+}
+html.lumen-toolbar .lumen-tray-avatar:active { transform: scale(.92); transition-duration: 60ms; }
+html.lumen-toolbar .lumen-tray-avatar { font-size: 13.5px; }   /* a letter, like Profile's circle */
+html.lumen-toolbar .lumen-tray-avatar.emoji { font-size: 16px; background: color-mix(in srgb, var(--l-accent) 14%, var(--l-surface-solid));
+  box-shadow: inset 0 0 0 1px var(--lc-edge), var(--lc-shadow); }
+
+/* ---------- Top bar at any width (topbar.js picks the state) --------------
+   One row instead of Anki's three equal columns: the side trays share the room either side of the pill
+   equally (so the pill sits in the centre) but never shrink below their content (so when one side needs
+   more, the pill slides over rather than sliding under it). Every state keeps the same heights: the bar is
+   46px, the capsule 36px, its items 30px, the side capsules 32px, all on one centre line, so the bar never
+   changes height as it adapts. */
+html.lumen-toolbar .header { display: flex !important; flex-wrap: nowrap; align-items: center; gap: 8px; width: 100%; height: var(--lb-h); box-sizing: border-box; overflow-x: clip; }
+html.lumen-toolbar .left-tray, html.lumen-toolbar .right-tray { flex: 1 1 0; white-space: nowrap; align-self: center !important; align-items: center !important; }
+html.lumen-toolbar .left-tray { padding: 0 0 0 12px; gap: 8px; }   /* (the same side padding as the right tray, so the pill centres exactly) */
+html.lumen-toolbar .toolbar { flex: none; display: flex; align-items: center; gap: 2px; height: var(--lc-h); box-sizing: border-box; }
+html.lumen-toolbar .toolbar .hitem { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--lc-i); box-sizing: border-box;
+  line-height: 1; white-space: nowrap; flex: none; }
+html.lumen-toolbar .hitem .ic { display: none; width: 17px; height: 17px; flex: none; }
+html.lumen-toolbar .hitem #sync-spinner { margin: 0 !important; }
+html.lumen-toolbar .hitem #sync-spinner:not(.spin) { display: none; }   /* (an empty spinner would still take a gap) */
+/* 1. tighter */
+html.lumen-toolbar.lumen-bar-tight .toolbar { gap: 0; }
+html.lumen-toolbar.lumen-bar-tight .toolbar .hitem { padding: 0 10px !important; }
+html.lumen-toolbar.lumen-bar-tight .right-tray { gap: 6px; padding-right: 8px; }
+html.lumen-toolbar.lumen-bar-tight .left-tray { gap: 6px; padding-left: 8px; }
+/* 2. Remote, Timer and Explain: just their icons (their names stay as tooltips and labels) */
+html.lumen-toolbar.lumen-bar-trayicons .lumen-tray-btn:not(.on) { width: var(--ls-h); padding: 0; gap: 0; justify-content: center; }
+html.lumen-toolbar.lumen-bar-trayicons .lumen-tray-btn:not(.on) > span { display: none; }
+html.lumen-toolbar.lumen-bar-trayicons .lumen-tray-btn:not(.on) svg { width: 15px; height: 15px; }
+/* 3. Add, Browse, Stats, Sync (and at the very narrowest, Decks): just their icons */
+html.lumen-toolbar.lumen-bar-icons :is(#add, #browse, #stats, #sync),
+html.lumen-toolbar.lumen-bar-decksicon #decks { width: 34px; padding: 0 !important; }
+html.lumen-toolbar.lumen-bar-icons :is(#add, #browse, #stats, #sync) .lb,
+html.lumen-toolbar.lumen-bar-decksicon #decks .lb { display: none; }
+html.lumen-toolbar.lumen-bar-icons :is(#add, #browse, #stats, #sync) .ic,
+html.lumen-toolbar.lumen-bar-decksicon #decks .ic { display: block; }
+html.lumen-toolbar.lumen-bar-icons #sync:has(#sync-spinner.spin) .ic { display: none; }   /* syncing: the spinner takes its place */
+/* 4. moved into More */
+html.lumen-toolbar .lumen-ovf { display: none !important; }
+html.lumen-toolbar .toolbar .lumen-more { display: none; position: relative; width: 34px; padding: 0 !important; cursor: pointer; }
+html.lumen-toolbar.lumen-bar-more .toolbar .lumen-more { display: inline-flex; }
+html.lumen-toolbar .lumen-more .ic { display: block; width: 18px; height: 18px; }
+html.lumen-toolbar .lumen-more.open { background: var(--lc-hl) !important; color: var(--l-text) !important; }
+html.lumen-toolbar.lumen-glide .lumen-more.open { background: transparent !important; }   /* (the gliding highlight stays on it instead) */
+html.lumen-toolbar .lumen-more .dot { display: none; position: absolute; top: 6px; right: 7px; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--state-new); box-shadow: 0 0 0 1.5px var(--l-surface-solid); }
+html.lumen-toolbar .lumen-more:is(.sync-normal, .sync-full) .dot { display: block; }
+html.lumen-toolbar .lumen-more.sync-full .dot { background: var(--state-learn); }
+html.lumen-toolbar .toolbar .hitem:focus-visible, html.lumen-toolbar .lumen-tray-btn:focus-visible, html.lumen-toolbar .lumen-tray-avatar:focus-visible {
+  outline: 2px solid var(--l-accent) !important; outline-offset: -2px; }
+
+/* ---------- The dock (topbar.js): left, centre or right, and the compact dock ----------
+   Once topbar.js runs, the capsule's glass is one element under it (.lumen-dock) whose edges move on springs, so
+   it reshapes and travels as one piece; in the compact dock it also runs under Remote, Timer, Explain and your picture.
+   (Without the script the capsule draws its own glass, as above.) The heights never change: 46px bar, 36px glass,
+   30px items, so the bar keeps its height whatever the dock does. */
+html.lumen-toolbar.lumen-dock-on .header { position: relative; -webkit-user-select: none; user-select: none; }
+html.lumen-toolbar.lumen-dock-on :is(.left-tray, .right-tray) { position: relative; }
+/* (nothing eases their offsets but the springs, not even reduced motion's 1ms catch-all, which would also make
+   them measure where they were a moment ago) */
+html.lumen-toolbar.lumen-dock-on :is(.header, .left-tray, .right-tray, .tray-item), html.lumen-toolbar.lumen-dock-on .header::after { transition: none !important; }
+html.lumen-toolbar .lumen-dock { position: absolute; left: 0; top: 50%; z-index: 0; height: var(--lc-h); box-sizing: border-box; pointer-events: none;
+  background: var(--l-glass); -webkit-backdrop-filter: var(--l-glass-blur); backdrop-filter: var(--l-glass-blur);
+  border: 1px solid var(--lc-edge); border-radius: 999px; box-shadow: var(--lc-shadow); transition: box-shadow 200ms ease; }
+html.lumen-toolbar.lumen-dock-on .toolbar { background: transparent !important; border-color: transparent !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  transition: none !important; }   /* (Anki's own "transition: all" would ease every move and every gap after the springs) */
+html.lumen-toolbar.lumen-dock-drag, html.lumen-toolbar.lumen-dock-drag * { cursor: grabbing !important; }
+html.lumen-toolbar.lumen-dock-drag .lumen-dock { box-shadow: var(--lc-shadow), 0 1.5px 6px -2px rgba(0,0,0,.22); }   /* lifted while you hold it */
+html.lumen-toolbar.lumen-dock-measure :is(.toolbar, .left-tray, .right-tray, .toolbar > *, .tray-item) { translate: none !important; }
+/* (Explain's slide moves the dock's blocks with a transform while the bubble comes and goes, lumen.js: the dock
+   measures where the layout puts them without it too) */
+html.lumen-toolbar.lumen-dock-measure.lumen-sliding :is(.toolbar, .left-tray, .right-tray) { transform: none !important; }
+/* (while it slides, and at a new width without a slide, lumen.js keeps the line you're reading where it is: the
+   browser's own scroll anchoring would move it too) */
+html.lumen-sliding, html.lumen-sliding body, html.lumen-keeping, html.lumen-keeping body { overflow-anchor: none; }
+html.lumen-sliding.lumen-slide-nox { overflow-x: hidden; }   /* (lumen.js: no sideways scrollbar while it slides) */
+/* (a speck drawn only at a new width, so lumen.js hears when the browser has shown that width: never seen) */
+.lumen-speck { position: fixed !important; right: 0; top: 0; margin: 0; padding: 0; font: 10px/1 sans-serif;
+  color: rgba(0, 0, 0, 0.01) !important; pointer-events: none; user-select: none; z-index: 2147483647; }
+html.lumen-toolbar.lumen-dock-measure .lumen-dock { translate: none !important; width: 0 !important; }   /* (glass held past an end isn't overflow) */
+/* left or right: the capsule sits on that side (always the compact dock, below) */
+html.lumen-toolbar.lumen-dock-right .right-tray { flex: none; }
+/* the compact dock: the side items join the capsule as icons on the same glass, each side after a hairline: the
+   right side's (Timer, Explain, your picture) after it, the left side's (the Phone remote) before it. A spacer at
+   each end (the header's ::before and ::after) centres the whole dock, or gives way on the side it sits on, where
+   the dock keeps the bar's usual 12px from the edge. */
+html.lumen-toolbar.lumen-dock-compact .right-tray { flex: none; justify-content: flex-start; gap: 2px; padding: 0 3px 0 8px; margin-left: -8px; --ls-h: 30px; }
+html.lumen-toolbar.lumen-dock-compact .right-tray.lumen-dock-has::before { content: ""; position: absolute; left: 2px; top: 50%; width: 1px; height: 18px;
+  translate: 0 -50%; background: var(--lc-edge); animation: lumen-dock-line 260ms 140ms ease-out both; }   /* (once the side items have come in) */
+@keyframes lumen-dock-line { from { opacity: 0; } }
+html.lumen-toolbar.lumen-dock-compact .left-tray { flex: none; justify-content: flex-end; gap: 2px; padding: 0 8px 0 3px; margin-right: -8px; --ls-h: 30px; }
+html.lumen-toolbar.lumen-dock-compact .left-tray:not(:has(> .tray-item:not(.lumen-ovf))) { padding: 0; }   /* (nothing showing there: no room kept) */
+html.lumen-toolbar.lumen-dock-compact .left-tray:has(> .tray-item:not(.lumen-ovf))::after { content: ""; position: absolute; right: 2px; top: 50%; width: 1px; height: 18px;
+  translate: 0 -50%; background: var(--lc-edge); animation: lumen-dock-line 260ms 140ms ease-out both; }
+html.lumen-toolbar.lumen-dock-compact .header::before, html.lumen-toolbar.lumen-dock-compact .header::after { content: ""; flex: 1 1 0; min-width: 0; padding-left: 12px; }
+html.lumen-toolbar.lumen-dock-compact.lumen-bar-tight .header::before, html.lumen-toolbar.lumen-dock-compact.lumen-bar-tight .header::after { padding-left: 8px; }
+html.lumen-toolbar.lumen-dock-compact.lumen-dock-left .header::before { display: none; }
+html.lumen-toolbar.lumen-dock-compact.lumen-dock-left .left-tray { margin-left: 12px; }
+html.lumen-toolbar.lumen-dock-compact.lumen-dock-left.lumen-bar-tight .left-tray { margin-left: 8px; }
+html.lumen-toolbar.lumen-dock-compact.lumen-dock-right .header::after { display: none; }
+html.lumen-toolbar.lumen-dock-compact.lumen-dock-right .right-tray { margin-right: 12px; }
+html.lumen-toolbar.lumen-dock-compact.lumen-dock-right.lumen-bar-tight .right-tray { margin-right: 8px; }
+html.lumen-toolbar.lumen-dock-compact :is(.left-tray, .right-tray) .lumen-tray-btn { background: transparent; border-color: transparent; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.lumen-toolbar.lumen-dock-compact :is(.left-tray, .right-tray) .lumen-tray-btn:not(.on) { width: 34px; }
+html.lumen-toolbar.lumen-dock-compact .right-tray .lumen-tray-btn.on { padding: 0 10px; }
+html.lumen-toolbar.lumen-dock-compact :is(.left-tray, .right-tray) .lumen-tray-btn:hover { background: var(--lc-hl); }
+/* words fold into their icons and back: both stay in the item, one in the layout, the other over it, faded out */
+/* (the one leaving fades quickly, the one arriving a moment later, so the two are never both half there) */
+html.lumen-toolbar.lumen-dock-on .toolbar .hitem :is(.lb, .ic) { transition: opacity 170ms ease 60ms, scale 280ms cubic-bezier(.2,.8,.2,1); }
+html.lumen-toolbar.lumen-dock-on .toolbar .hitem:not(.lumen-more) .ic,
+html.lumen-toolbar.lumen-dock-on.lumen-bar-icons :is(#add, #browse, #stats, #sync) .lb,
+html.lumen-toolbar.lumen-dock-on.lumen-bar-decksicon #decks .lb {
+  display: block; position: absolute; left: 50%; top: 50%; translate: -50% -50%; opacity: 0; scale: .6; pointer-events: none;
+  transition: opacity 80ms ease, scale 280ms cubic-bezier(.2,.8,.2,1); }
+html.lumen-toolbar.lumen-dock-on.lumen-bar-icons :is(#add, #browse, #stats, #sync) .ic,
+html.lumen-toolbar.lumen-dock-on.lumen-bar-decksicon #decks .ic { position: static; translate: none; opacity: 1; scale: 1;
+  transition: opacity 170ms ease 60ms, scale 280ms cubic-bezier(.2,.8,.2,1); }
+html.lumen-toolbar.lumen-dock-on.lumen-bar-icons #sync:has(#sync-spinner.spin) .ic { display: none; }
+@media (prefers-reduced-motion: reduce) {   /* a cross-fade only */
+  html.lumen-toolbar.lumen-dock-on .toolbar .hitem :is(.lb, .ic) { scale: 1 !important; }
+  html.lumen-toolbar .lumen-dock { transition: none; }
+}
+
+/* ---------- Decks: study button, folder header, view switch, list view ---- */
+html.lumen:not(.lumen-reviewer) button.dn-study {
+  all: unset; display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 11px; border-radius: 999px; flex: none;
+  font-size: 12px; font-weight: 650; cursor: default; color: var(--l-accent);
+  background: var(--l-accent-soft); opacity: .0; transform: scale(.96);
+  transition: opacity 140ms ease, transform 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+html.lumen:not(.lumen-reviewer) button.dn-study svg { width: 11px; height: 11px; }
+.dn-row.folder:hover button.dn-study, .dn-row.folder.cur button.dn-study { opacity: 1; transform: none; }
+html.lumen:not(.lumen-reviewer) button.dn-study:hover { background: var(--l-accent); color: var(--l-accent-ink); }
+html.lumen:not(.lumen-reviewer) button.dn-study:active { transform: scale(.94); }
+html.lumen:not(.lumen-reviewer) button.dn-study.big { opacity: 1; transform: none; height: 32px; padding: 0 16px; font-size: 13px; background: var(--l-accent); color: var(--l-accent-ink);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--l-accent) 30%, transparent); margin-left: 6px; }
+html.lumen:not(.lumen-reviewer) button.dn-study.big svg { width: 12px; height: 12px; }
+span.dn-chev { width: 44px; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 2px; color: var(--l-text-3); }
+span.dn-chev .k { font-size: 11px; font-weight: 600; }
+span.dn-chev svg { width: 12px; height: 12px; }
+span.dn-chev.none { visibility: hidden; }
+.dn-row.folder:hover span.dn-chev { color: var(--l-text); }
+.dn-row.folder:hover span.dn-chev svg { transform: translateX(2px); transition: transform 140ms ease; }
+
+.dn-hero { display: flex; align-items: center; gap: 4px; margin: 2px 2px 8px; padding: 10px 6px 10px 12px; border-radius: 12px;
+  background: color-mix(in srgb, var(--l-accent) 7%, transparent); border: 1px solid color-mix(in srgb, var(--l-accent) 14%, transparent); }
+.dn-hero-t { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.dn-hero-t .dn-ic { width: 30px; }
+.dn-hero-t .dn-ic svg { width: 22px; height: 22px; }
+.dn-hero-t b { display: block; font-size: 16px; letter-spacing: -0.01em; font-weight: 700; color: var(--l-text); }
+.dn-hero-t span { display: block; font-size: 12px; color: var(--l-text-2); margin-top: 1px; }
+
+
+.dn-row.lrow { padding-left: calc(4px + var(--ind)); }
+html.lumen:not(.lumen-reviewer) button.dn-disc { width: 22px; height: 22px; }
+html.lumen:not(.lumen-reviewer) button.dn-disc svg { width: 11px; height: 11px; transition: transform 200ms cubic-bezier(.2,.8,.2,1); }
+html.lumen:not(.lumen-reviewer) button.dn-disc.open svg { transform: rotate(90deg); }
+html.lumen:not(.lumen-reviewer) button.dn-disc.none { visibility: hidden; }
+
+/* ---------- Study page (before the cards) --------------------------------- */
+html.lumen-sp.lumen-overview center { all: unset; display: block; }
+html.lumen-sp.lumen-overview center > h3, html.lumen-sp.lumen-overview center > table:not(#lumen-x) { display: none; }
+html.lumen-sp.lumen-overview body { padding: 0 28px 28px !important; }
+.study-pg { width: min(620px, 100%); margin: 6vh auto 0; text-align: center; }
+.study-pg > * { animation: lumen-rise calc(1040ms * var(--l-motion, 1)) cubic-bezier(.2,.8,.2,1) both; }
+.study-pg > :nth-child(2) { animation-delay: calc(80ms * var(--l-motion, 1)); } .study-pg > :nth-child(3) { animation-delay: calc(140ms * var(--l-motion, 1)); } .study-pg > :nth-child(4) { animation-delay: calc(220ms * var(--l-motion, 1)); }
+.study-pg > :nth-child(5) { animation-delay: calc(320ms * var(--l-motion, 1)); } .study-pg > :nth-child(6) { animation-delay: calc(380ms * var(--l-motion, 1)); } .study-pg > :nth-child(7) { animation-delay: calc(440ms * var(--l-motion, 1)); }
+.sp-top { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 18px; }
+html.lumen:not(.lumen-reviewer) button.sp-back {
+  display: inline-flex; align-items: center; gap: 4px; height: 30px; min-height: 0; padding: 0 12px 0 8px; border-radius: 999px; font-size: 13px; font-weight: 600;
+  background: var(--l-surface); border: 1px solid var(--l-border); color: var(--l-text-2); box-shadow: none; backdrop-filter: blur(20px);
+}
+html.lumen:not(.lumen-reviewer) button.sp-back svg { width: 14px; height: 14px; }
+.sp-path { font-size: 13px; color: var(--l-text-3); font-weight: 500; }
+.sp-title { margin: 0; font-size: clamp(32px, 5vw, 46px); line-height: 1.05; letter-spacing: -0.03em; font-weight: 800; color: var(--l-text); }
+.sp-sub { margin-top: 8px; font-size: 14.5px; color: var(--l-text-2); }
+.sp-counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 28px 0 26px; }
+.sp-c { padding: 18px 10px 14px; border-radius: 18px; background: var(--l-surface); border: 1px solid var(--l-border); box-shadow: var(--l-shadow);
+  backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%); }
+.sp-c b { display: block; font-size: 38px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.sp-c span { display: block; margin-top: 6px; font-size: 12px; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: var(--l-text-3); }
+.sp-c span.b { font-size: 11px; letter-spacing: 0; text-transform: none; font-weight: 500; margin-top: 3px; }
+.sp-c.new b { color: var(--l-new); } .sp-c.lrn b { color: var(--l-learn); } .sp-c.rev b { color: var(--l-review); }
+html.lumen:not(.lumen-reviewer) button.sp-go {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 54px; min-height: 0; padding: 0 40px; border-radius: 999px; border: 0;
+  font-size: 17px; font-weight: 700; letter-spacing: -0.01em; color: var(--l-accent-ink); background: var(--l-accent);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--l-accent) 40%, transparent);
+}
+html.lumen:not(.lumen-reviewer) button.sp-go svg { width: 18px; height: 18px; }
+html.lumen:not(.lumen-reviewer) button.sp-go:hover { filter: brightness(1.06); }
+html.lumen:not(.lumen-reviewer) button.sp-go:active { transform: scale(.97); }
+html.lumen:not(.lumen-reviewer) button.sp-go[disabled] { opacity: .45; box-shadow: none; }
+.sp-hint { margin-top: 10px; font-size: 12px; color: var(--l-text-3); }
+.sp-hint kbd { font-weight: 600; font-size: 11px; line-height: 1; font-family: inherit; padding: 3px 6px; border-radius: 5px; border: 1px solid var(--l-border); background: var(--l-surface); }
+.sp-desc { margin: 30px auto 0; padding: 16px 20px; border-radius: 16px; text-align: left; background: var(--l-surface); border: 1px solid var(--l-border);
+  backdrop-filter: blur(24px); color: var(--l-text-2); font-size: 14px; line-height: 1.55; }
+.sp-desc .descfont { max-width: none; }
+
+/* ---------- Custom background: frosted glass behind everything ----------- */
+html.lumen-bgimg :is(.h-top, .study-pg, .hero, .group, .panel, .side-h, .sp-desc, .top, .h-card, .h-tile, .sp-c) {
+  backdrop-filter: blur(26px) saturate(170%) !important; -webkit-backdrop-filter: blur(26px) saturate(170%) !important;
+}
+/* loose text gets a glass panel of its own */
+html.lumen-bgimg .h-top { background: var(--l-surface); border: 1px solid var(--l-border); border-radius: 22px; padding: 16px 20px; margin-top: 18px; margin-bottom: 14px; box-shadow: var(--l-shadow); }
+html.lumen-bgimg .study-pg { background: var(--l-surface); border: 1px solid var(--l-border); border-radius: 28px; padding: 26px 28px 30px; box-shadow: var(--l-shadow-lg); }
+html.lumen-bgimg .sp-c { background: var(--l-surface-solid); }
+html.lumen-bgimg.lumen-profile .hero { background: var(--l-surface); border: 1px solid var(--l-border); border-radius: 20px; padding: 18px 20px; margin-top: 18px; }
+html.lumen-bgimg.lumen-profile .group-h, html.lumen-bgimg.lumen-profile .group-f { display: inline-block; padding: 2px 8px; border-radius: 6px; background: var(--l-surface); }
+html.lumen-bgimg .group { background: var(--l-surface-solid); }
+/* the card itself, while reviewing */
+html.lumen-bgimg.lumen-reviewer #qa { background: var(--l-surface-solid); backdrop-filter: blur(26px) saturate(170%); -webkit-backdrop-filter: blur(26px) saturate(170%);
+  border: 1px solid var(--l-border); border-radius: 22px; padding: 26px 28px; margin: 22px auto; max-width: 860px; box-shadow: var(--l-shadow-lg); }
+/* ...except a card holding its note type's own fixed parts (AnKing's tag bar, fixed to the window's bottom edge): a
+   backdrop blur makes the card their frame, and the bar then sat on the card's last lines. That card's glass is the
+   same colour laid twice instead, a little more solid, with no blur (lumen.js marks it). */
+html.lumen-bgimg.lumen-reviewer.lumen-qa-fixed #qa { -webkit-backdrop-filter: none; backdrop-filter: none;
+  background-image: linear-gradient(var(--l-surface-solid), var(--l-surface-solid)); }
+/* ...but its margins, then as much of its padding as it takes, give way when they alone would make a card scroll
+   (lumen.js fitCard): a card template that fills the window by itself, or a card that just fits. The border's top and bottom become a line
+   drawn inside, which takes no room; the sides keep their width, so the text doesn't reflow. */
+html.lumen-bgimg.lumen-reviewer.lumen-rfit #qa { margin-top: 0; margin-bottom: 0; }
+html.lumen-bgimg.lumen-reviewer.lumen-rfit2 #qa { padding-top: var(--l-qa-pad, 0px); padding-bottom: var(--l-qa-pad, 0px); border-top-width: 0; border-bottom-width: 0;
+  border-left-color: transparent; border-right-color: transparent; box-shadow: inset 0 0 0 1px var(--l-border), var(--l-shadow-lg); }
+/* Pip gets a soft halo so it reads on any picture (no blur: Pip moves every frame, and re-blurring the
+   picture under it each time cost more than the rest of the page) */
+html.lumen-bgimg .lumen-pip::before, html.lumen-bgimg .h-pip::before {
+  content: ""; position: absolute; inset: 4px; border-radius: 50%; z-index: -1;
+  background: radial-gradient(closest-side, var(--l-surface-solid) 62%, color-mix(in srgb, var(--l-surface-solid) 0%, transparent));
+}
+html.lumen-bgimg .lumen-pip { isolation: isolate; }
+html.lumen-bgimg .h-pip { isolation: isolate; }
+/* bottom bar + stats line text */
+html.lumen-bgimg.lumen-bottom .stattxt, html.lumen-bgimg.lumen-bottom .nobold { padding: 1px 6px; border-radius: 6px; background: var(--l-surface); }
+
+/* ---------- Decks: drag a deck into another ------------------------------- */
+.dn-row[data-drag] { -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
+html.dn-grabbing, html.dn-grabbing * { cursor: grabbing !important; }
+.dn-ghost { position: fixed; z-index: 10000; pointer-events: none; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px 0 10px;
+  border-radius: 12px; background: var(--l-glass-thick); border: 1px solid var(--l-border); box-shadow: var(--l-glass-shadow);
+  -webkit-backdrop-filter: var(--l-glass-blur-thick); backdrop-filter: var(--l-glass-blur-thick); font-size: 13.5px; font-weight: 600; color: var(--l-text); white-space: nowrap; transform-origin: 20px 50%; }
+.dn-ghost .dn-ic { display: inline-flex; width: 18px; }
+.dn-ghost .dn-ic svg { width: 16px; height: 16px; }
+/* List view: folders show a small Study button; the row itself opens the folder */
+html.lumen:not(.lumen-reviewer) .dn-row.lfold button.dn-study { opacity: .85; transform: none; margin-right: 4px; height: 24px; padding: 0 10px; }
+html.lumen:not(.lumen-reviewer) .dn-row.lfold:hover button.dn-study { opacity: 1; }
+html.dn-grabbing .dn-row button.dn-study { opacity: 0 !important; }
+.dn-row.dragging { opacity: .45; transform: scale(.98); transition: opacity 120ms ease, transform 120ms ease; }
+.dn-dragging .dn-row.drop-ok, .dn-dragging .dn-crumb.drop-ok, .dn-dragging .dn-back.drop-ok, .dn-dragging .dn-sec.drop-ok {
+  background: var(--l-accent-soft) !important; box-shadow: inset 0 0 0 2px var(--l-accent); }
+.dn-dragging .dn-row.drop-ok .nm::after { content: "  ← move here"; font-size: 11.5px; font-weight: 600; color: var(--l-accent); }
+.dn-favs .dn-row.lrow { padding-left: calc(4px + var(--ind)); }
+.dn-dragging .dn-crumb[data-go=""], .dn-dragging .dn-sec[data-go=""] { outline: 1px dashed color-mix(in srgb, var(--l-accent) 50%, transparent); outline-offset: 2px; border-radius: 6px; }
+
+/* ---------- Decks: Sort (Name or Custom order) ------------------------------ */
+html.lumen:not(.lumen-reviewer) button.dn-b.dn-sort { width: auto; padding: 0 5px 0 6px; gap: 1px; display: inline-flex; margin-right: 6px; }
+html.lumen:not(.lumen-reviewer) button.dn-b.dn-sort svg { width: 15px; height: 15px; }
+html.lumen:not(.lumen-reviewer) button.dn-b.dn-sort svg + svg { width: 9px; height: 9px; opacity: .7; }
+html.lumen:not(.lumen-reviewer) button.dn-b.dn-sort.on { color: var(--l-accent); }
+html.lumen:not(.lumen-reviewer) button.dn-b.dn-sort[aria-expanded="true"] { background: var(--l-surface-hover); color: var(--l-text); }
+.dn-menu.dn-sortm { min-width: 200px; max-width: 240px; }
+.dn-menu-h { padding: 5px 10px 3px; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--l-text-3); }
+.dn-menu-f { padding: 6px 10px 4px; margin-top: 3px; border-top: 1px solid var(--l-border); font-size: 11.5px; line-height: 1.4; color: var(--l-text-3); }
+html.lumen .dn-sortm button { display: flex; align-items: center; gap: 6px; padding-left: 6px; }
+.dn-sortm .ck { width: 16px; height: 16px; flex: none; display: grid; place-items: center; color: var(--l-accent); visibility: hidden; }
+.dn-sortm .ck svg { width: 13px; height: 13px; }
+.dn-sortm button[aria-checked="true"] .ck { visibility: visible; }
+html.lumen .dn-sortm button:hover .ck, html.lumen .dn-sortm button:focus-visible .ck { color: inherit; }
+/* Custom order: rows take focus (Alt+↑/↓ moves one), and a thin accent line shows where a dragged deck will go */
+.dn-row[tabindex]:focus { outline: none; }
+.dn-row[tabindex]:focus-visible { outline: 2px solid var(--l-accent); outline-offset: -2px; }
+.dn-insert { position: fixed; z-index: 9999; height: 2px; border-radius: 2px; background: var(--l-accent); pointer-events: none; opacity: 0;
+  transition: opacity 120ms ease, top 160ms cubic-bezier(.2,.8,.2,1), left 160ms cubic-bezier(.2,.8,.2,1), width 160ms cubic-bezier(.2,.8,.2,1); }
+.dn-insert::before { content: ""; position: absolute; left: -6px; top: -3px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%;
+  border: 2px solid var(--l-accent); background: var(--l-surface-solid); }
+.dn-insert.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .dn-insert { transition: opacity 120ms ease; } }
+@media (prefers-contrast: more) { .dn-insert { height: 3px; } .dn-insert::before { top: -2.5px; } }
+
+/* ---------- Decks: + New ---------------------------------------------------- */
+html.lumen:not(.lumen-reviewer) button.dn-b.dn-new { width: 26px; height: 26px; padding: 0; display: inline-grid; place-items: center; margin-right: 8px; color: var(--l-accent);
+  background: var(--l-accent-soft); }
+html.lumen:not(.lumen-reviewer) button.dn-b.dn-new:hover { background: var(--l-accent); color: var(--l-accent-ink); }
+html.lumen:not(.lumen-reviewer) button.dn-b.dn-new svg { width: 14px; height: 14px; }
+/* the + New menu, and the little sheet it turns into (New deck, New folder): one glass surface that grows out of
+   the + button (web/decknav.js animates it on a spring; it shrinks back the same way) */
+.dn-newm { position: absolute; z-index: 9990; box-sizing: border-box; min-width: 224px; padding: 5px; border-radius: 14px; text-align: left;
+  border: 1px solid var(--l-border); background: var(--l-glass-thick); -webkit-backdrop-filter: var(--l-glass-blur-thick); backdrop-filter: var(--l-glass-blur-thick);
+  box-shadow: var(--l-glass-shadow-lg, var(--l-shadow-lg)); will-change: transform, opacity; }
+html.lumen:not(.lumen-reviewer) .dn-newm button.dn-ni { all: unset; display: flex; align-items: center; gap: 9px; padding: 7px 10px 7px 8px; border-radius: 8px;
+  font-size: 13px; font-weight: 550; color: var(--l-text); cursor: default; transition: background-color 90ms ease, color 90ms ease; }
+html.lumen:not(.lumen-reviewer) .dn-newm button.dn-ni:hover, html.lumen:not(.lumen-reviewer) .dn-newm button.dn-ni:focus-visible { background: var(--l-accent); color: var(--l-accent-ink); }
+html.lumen:not(.lumen-reviewer) .dn-newm button.dn-ni:active { transform: scale(.98); transition-duration: 40ms; }
+.dn-newm .vi { width: 18px; height: 18px; flex: none; display: grid; place-items: center; color: var(--l-accent); }
+.dn-newm .vi svg { width: 16px; height: 16px; }
+.dn-newm .lb { flex: 1; white-space: nowrap; }
+.dn-newm .sub { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; font-weight: 500; color: var(--l-text-3); }
+.dn-newm .sub.ext svg { width: 12px; height: 12px; display: block; }
+html.lumen .dn-newm .dn-ni:is(:hover, :focus-visible) :is(.vi, .sub) { color: inherit; }
+.dn-newm.sheet { width: 320px; padding: 14px; border-radius: 18px; }
+.dn-sh-h { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; color: var(--l-text); }
+.dn-sh-h .dn-ic { width: 20px; }
+.dn-sh-l { display: block; margin: 12px 0 5px; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--l-text-3); }
+.dn-newm input, .dn-newm select { width: 100%; box-sizing: border-box; height: 34px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--l-border);
+  background: var(--l-bg); color: var(--l-text); font-size: 13.5px; font-family: inherit; outline: none; transition: border-color 120ms ease, box-shadow 120ms ease; }
+.dn-newm input:focus, .dn-newm select:focus { border-color: var(--l-accent); box-shadow: 0 0 0 3px var(--l-accent-soft); }
+.dn-newm input[aria-invalid="true"] { border-color: var(--l-again); }
+.dn-newm input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--l-again) 22%, transparent); }
+.dn-sel { position: relative; }
+.dn-newm .dn-sel select { appearance: none; -webkit-appearance: none; padding-right: 30px; }
+.dn-sel > svg { position: absolute; right: 10px; top: 50%; width: 11px; height: 11px; margin-top: -5.5px; color: var(--l-text-3); pointer-events: none; }
+/* under the name: where it will go, or what's wrong (live, as you type) */
+.dn-msg { min-height: 18px; margin-top: 7px; font-size: 12px; line-height: 1.4; color: var(--l-text-3); }
+.dn-path { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 5px; }
+.dn-path > span, .dn-path > b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dn-path > b { color: var(--l-text); font-weight: 650; }
+.dn-path > i { font-style: normal; opacity: .7; }
+.dn-msg.empty .dn-path > b { color: var(--l-text-3); font-weight: 500; font-style: italic; }
+.dn-nest { margin-top: 4px; padding: 6px 8px; border-radius: 8px; background: var(--l-accent-soft); color: var(--l-text-2); }
+.dn-nest b { color: var(--l-text); font-weight: 650; }
+.dn-msg.err { display: flex; gap: 6px; align-items: flex-start; color: var(--l-again); font-weight: 550; }
+.dn-msg-i { flex: none; width: 15px; height: 15px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center; font-size: 10.5px; font-weight: 800; color: #fff; background: var(--l-again); }
+.dn-sh-f { margin: 10px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--l-text-3); }
+.dn-pop-b { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+html.lumen:not(.lumen-reviewer) .dn-pop-b button { height: 30px; min-height: 0; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600; box-shadow: none; }
+html.lumen:not(.lumen-reviewer) .dn-pop-b button.main { background: var(--l-accent); color: var(--l-accent-ink); border-color: transparent; }
+html.lumen:not(.lumen-reviewer) .dn-pop-b button.main:disabled { opacity: .45; transform: none; }
+html.lumen:not(.lumen-reviewer) button.dn-b.dn-new[aria-expanded="true"] { background: var(--l-accent); color: var(--l-accent-ink); }
+/* an empty folder: says so, and offers to make the first deck in it */
+.dn-empty { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 6px 2px 4px; padding: 22px 16px 18px; border-radius: 12px;
+  border: 1.5px dashed var(--l-border); text-align: center; }
+.dn-empty .dn-ic { width: 34px; margin-bottom: 4px; opacity: .8; }
+.dn-empty .dn-ic svg { width: 26px; height: 26px; }
+.dn-empty b { font-size: 14px; font-weight: 650; color: var(--l-text); }
+.dn-empty > span:not(.dn-ic) { font-size: 12.5px; color: var(--l-text-3); }
+html.lumen:not(.lumen-reviewer) button.dn-empty-b { display: inline-flex; align-items: center; gap: 6px; height: 30px; min-height: 0; margin-top: 10px; padding: 0 14px 0 11px;
+  border-radius: 999px; font-size: 13px; font-weight: 600; box-shadow: none; background: var(--l-accent-soft); color: var(--l-accent); border-color: transparent; }
+html.lumen:not(.lumen-reviewer) button.dn-empty-b:hover, html.lumen:not(.lumen-reviewer) button.dn-empty-b[aria-expanded="true"] { background: var(--l-accent); color: var(--l-accent-ink); }
+.dn-empty-b svg { width: 13px; height: 13px; }
+.dn-emptyl { padding: 7px 10px 9px calc(var(--ind, 0px) + 40px); font-size: 12.5px; color: var(--l-text-3); font-style: italic; }
+@media (prefers-contrast: more) { .dn-newm { background: var(--l-surface-solid); } .dn-msg.err { font-weight: 650; } }
+
+/* study page: nothing to study */
+.sp-empty { margin-top: 18px; text-align: center; }
+.sp-empty p { margin: 0 0 14px; font-size: 15px; color: var(--l-text-2); }
+.sp-empty-b { display: flex; gap: 10px; justify-content: center; }
+html.lumen:not(.lumen-reviewer) .sp-empty-b button { height: 38px; min-height: 0; padding: 0 18px; font-size: 14px; font-weight: 600; }
+html.lumen:not(.lumen-reviewer) .sp-empty-b button.pri { background: var(--l-accent); color: var(--l-accent-ink); border-color: transparent; }
+
+/* ---------- Study moments: a small frosted note at the top ---------- */
+.lumen-moment { position: fixed; top: 12px; left: 50%; transform: translate(-50%, 0); z-index: 9994; display: flex; align-items: center; gap: 11px;
+  width: max-content; max-width: min(440px, calc(100vw - 32px)); padding: 10px 16px 10px 11px; border-radius: 18px; cursor: default; user-select: none; text-align: left;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif; color: var(--l-text);
+  background: var(--l-glass); -webkit-backdrop-filter: var(--l-glass-blur); backdrop-filter: var(--l-glass-blur);
+  border: 1px solid var(--l-border); box-shadow: var(--l-glass-shadow); }
+.lumen-moment .lm-ic { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--l-accent); }
+.lumen-moment .lm-ic svg { width: 17px; height: 17px; }
+.lumen-moment .lm-goal, .lumen-moment .lm-check { background: var(--l-good); }
+.lumen-moment .lm-flame { background: linear-gradient(160deg, #ffb340, #ff6b2c); }
+.lumen-moment .lm-bolt { background: linear-gradient(160deg, #ffd60a, #ff9f0a); }
+.lumen-moment .lm-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lumen-moment b { font-size: 14px; font-weight: 650; letter-spacing: -0.01em; line-height: 1.2; }
+.lumen-moment small { font-size: 12.5px; color: var(--l-text-2); line-height: 1.3; font-variant-numeric: tabular-nums; }
+
+
+/* ---------- A screen rebuilt in place (a refresh, not a visit): no entrance motion ---------- */
+html.lumen-quiet :is(.h-hi, .h-tile, .h-card, .h-decks, .h-bar i, .study-pg > *, .panel),
+html.lumen-quiet:is(.lumen-decks, .lumen-overview) center,
+html.lumen-quiet.lumen-decks center > table { animation: none !important; }
+
+/* the deck you just made, or the folder you just dropped one into: a brief glow */
+.dn-row.landed { animation: dn-landed 1.3s cubic-bezier(.2,.8,.2,1); }
+@keyframes dn-landed {
+  0% { background: color-mix(in srgb, var(--l-accent) 22%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--l-accent) 45%, transparent); }
+  100% { background: transparent; box-shadow: 0 0 0 0 transparent; }
+}
+@media (prefers-reduced-motion: reduce) { html.lumen .dn-row.landed { animation-duration: .6s !important; } }   /* a colour fade still helps; no movement */
+
+/* ---------- Going back (a deck's page to your decks, the cards to a deck's page): the screen settles in from above,
+   the way the one you left went (lumenLeave moves it down), not up from below like going in (theme.py) ---------- */
+@keyframes lumen-rise-back { from { opacity: 0; transform: translateY(-18px) scale(.985); } to { opacity: 1; transform: none; } }
+html.lumen-back:not(.lumen-quiet) :is(.h-hi, .h-tile, .h-card, .h-decks, .h-nudge, .h-cram, .study-pg > *),
+html.lumen-back:not(.lumen-quiet):is(.lumen-decks, .lumen-overview) center,
+html.lumen-back:not(.lumen-quiet).lumen-decks center > table { animation-name: lumen-rise-back !important; }
+
+/* ---------- Back on a screen you've already seen this session: quick and simple ---------- */
+html.lumen-revisit :is(.h-hi, .h-tile, .h-card, .h-decks, .study-pg > *),
+html.lumen-revisit:is(.lumen-decks, .lumen-overview) center,
+html.lumen-revisit.lumen-decks center > table {
+  animation-duration: calc(380ms * var(--l-motion, 1)) !important; animation-delay: 0s !important;
+}
+html.lumen-revisit .h-bar i { animation-duration: calc(500ms * var(--l-motion, 1)) !important; animation-delay: 0s !important; }
+
+/* ---------- Toasts: Anki's little messages ("Card added", "Undo…") as glass bubbles ---------- */
+.lumen-toast { position: fixed; left: 50%; bottom: 18px; z-index: 9996; display: flex; align-items: center; gap: 9px; box-sizing: border-box;
+  max-width: min(520px, calc(100vw - 32px)); padding: 7px 16px 7px 8px; border-radius: 20px; transform: translateX(-50%); cursor: default; user-select: none;
+  font: 600 13.5px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif; letter-spacing: -0.005em; text-align: left;
+  color: var(--l-text); background: var(--l-glass); -webkit-backdrop-filter: var(--l-glass-blur); backdrop-filter: var(--l-glass-blur);
+  border: 1px solid var(--l-border); box-shadow: var(--l-glass-shadow); }
+.lumen-toast .lt-av { flex: none; width: 26px; height: 26px; display: grid; place-items: center; }
+.lumen-toast .lt-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--l-accent); }
+.lumen-toast .lt-tx { min-width: 0; white-space: pre-line; overflow-wrap: anywhere; }
+
+/* ---------- Glass only where it shows -------------------------------------
+   Over a flat or softly graded page, a live background blur looks the same as the tinted surface alone
+   (measured: under 1/255 average difference in every theme), but every frame of your assistant's motion made
+   the page recompute each blurred card. So in-page cards keep the blur only over your own picture, and
+   pop-ups only blur while they're showing. */
+html.lumen:not(.lumen-bgimg) :is(.h-card, .h-tile, .h-btn, .sp-c, .sp-back) { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+.lumen-pip .pip-bubble:not(.on), .lr-tip:not(.on) { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
+/* the top bar's button a coach card is about, when it's its turn (in the top bar's own page; html.lumen-toolbar so it
+   beats the capsule items' box-shadow: none, which More is one of). A steady ring: nothing repaints while it waits. */
+html.lumen-toolbar .lumen-coach-hl { position: relative; z-index: 5; border-radius: 999px;
+  box-shadow: 0 0 0 2px var(--l-accent, #0a84ff), 0 0 18px 2px color-mix(in srgb, var(--l-accent, #0a84ff) 45%, transparent) !important; }
+
+/* a photo's credit: small and quiet, under the theme it belongs to */
+.lumen-credit { font-size: 11px; line-height: 1.3; color: var(--l-text-3); letter-spacing: .01em; animation: lumen-credit-in 240ms ease-out; }
+@keyframes lumen-credit-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-contrast: more) { .lumen-credit { color: var(--l-text-2); } }

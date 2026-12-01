@@ -1,0 +1,61 @@
+/* Your assistant shows you around (coach.js): a soft scrim with a rounded hole over what's being shown, and
+   a small glass card beside it where your assistant sits. */
+#cc-root { position: fixed; inset: 0; z-index: 9986; transition: opacity 220ms ease; }   /* over the page, just under your assistant (9990), which sits in the card */
+/* while the ⌘K bar is open over it (coach.js), the look around steps aside; it comes back on the same card */
+#cc-root.aside { opacity: 0; pointer-events: none; transition: opacity 160ms ease; }
+/* the spotlight: its huge shadow is the scrim, so the hole is always exactly where the light is */
+.cc-spot { position: fixed; border-radius: 18px; pointer-events: auto;
+  box-shadow: 0 0 0 200vmax rgba(8, 10, 14, .48), 0 0 0 2px color-mix(in srgb, var(--l-accent, #0a84ff) 60%, transparent), 0 0 32px 4px color-mix(in srgb, var(--l-accent, #0a84ff) 30%, transparent); }
+.cc-spot.none { box-shadow: 0 0 0 200vmax rgba(8, 10, 14, .48); }
+/* the card: thick glass (a big surface: stronger blur, deeper shadow) */
+.cc-card { position: fixed; width: min(360px, calc(100vw - 32px)); box-sizing: border-box; padding: 16px 16px 12px 76px; border-radius: 20px;
+  background: var(--l-glass-thick, var(--l-surface-solid, #fff)); -webkit-backdrop-filter: var(--l-glass-blur-thick, blur(30px) saturate(180%)); backdrop-filter: var(--l-glass-blur-thick, blur(30px) saturate(180%));
+  border: 1px solid var(--l-border, rgba(0,0,0,.1)); box-shadow: var(--l-glass-shadow-lg, 0 24px 70px rgba(0,0,0,.3));
+  color: var(--l-text, #1d1d1f); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+  transition: left 420ms cubic-bezier(.22,1,.36,1), top 420ms cubic-bezier(.22,1,.36,1); }
+.cc-seat { position: absolute; left: 12px; top: 14px; width: 54px; height: 54px; display: grid; place-items: center; }
+.cc-seat.empty { visibility: hidden; }
+/* the card about your assistant: it's what's lit, so the card has no seat column */
+.cc-card.no-seat { padding-left: 16px; }
+.cc-card.no-seat .cc-foot { margin-left: 0; }
+/* (each new card, for a screen reader) */
+.cc-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* a deck row's own icons in the card's words, at the text's size */
+.cc-ic { width: 1.1em; height: 1.1em; vertical-align: -0.2em; color: var(--l-text, #1d1d1f); }
+/* the first deck's star and pause stay showing while the card about them is up (they otherwise wait for the pointer) */
+html.lumen:not(.lumen-reviewer) .h-decks .dn-row.cc-tools .dn-tools button.dn-b { opacity: 1; }
+.cc-card h2 { margin: 0 0 4px; font-size: 16px; font-weight: 700; letter-spacing: -0.012em; line-height: 1.25; display: flex; align-items: center; gap: 6px; }
+.cc-b { color: var(--l-text-2, #3a3a3c); }
+.cc-b b { color: var(--l-text, #1d1d1f); font-weight: 650; }
+.cc-b small { display: block; margin-top: 6px; color: var(--l-text-3, #6e6e73); font-size: 12px; }
+.cc-ex { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 2px; }
+.cc-ex span { align-self: flex-start; padding: 4px 10px; border-radius: 10px; font-size: 12.5px; color: var(--l-text, #1d1d1f);
+  background: color-mix(in srgb, var(--l-accent, #0a84ff) 12%, transparent); }
+.cc-kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border-radius: 6px; font: 600 12px/1.5 inherit; text-align: center;
+  border: 1px solid var(--l-border, rgba(0,0,0,.14)); border-bottom-width: 2px; background: var(--l-surface-solid, #fff); color: var(--l-text, #1d1d1f); }
+.cc-foot { display: flex; align-items: center; gap: 6px; margin: 12px 0 0 -60px; }
+.cc-foot .sp { flex: 1; }
+.cc-dots { display: flex; gap: 5px; padding-left: 2px; }
+.cc-dots i { width: 6px; height: 6px; border-radius: 50%; background: color-mix(in srgb, var(--l-text, #000) 20%, transparent); transition: background-color 200ms ease, transform 200ms ease; }
+.cc-dots i.on { background: var(--l-accent, #0a84ff); transform: scale(1.25); }
+:root:root .cc-card button { all: unset; box-sizing: border-box; padding: 6px 13px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: default;
+  color: var(--l-text-2, #3a3a3c); transition: background-color 150ms ease, transform 90ms ease-out; }
+:root:root .cc-card button:hover { background: color-mix(in srgb, var(--l-text, #000) 7%, transparent); }
+:root:root .cc-card button:active { transform: scale(.96); }
+:root:root .cc-card button.pri { background: var(--l-accent, #0a84ff); color: var(--l-accent-ink, #fff); }
+:root:root .cc-card button.pri:hover { filter: brightness(1.06); }
+/* (!important: Anki's own page style takes every button's outline away) */
+:root:root .cc-card button:focus-visible { outline: 2px solid var(--l-accent, #0a84ff) !important; outline-offset: 2px; }
+:root:root .cc-card button[hidden] { display: none; }
+/* the little pointer toward what's lit */
+.cc-arrow { position: absolute; width: 14px; height: 14px; margin-left: -7px; transform: rotate(45deg); display: none;
+  background: inherit; border: 1px solid var(--l-border, rgba(0,0,0,.1)); }
+.cc-card[data-dir="up"] .cc-arrow { display: block; top: -8px; border-right: 0; border-bottom: 0; }
+.cc-card[data-dir="down"] .cc-arrow { display: block; bottom: -8px; border-left: 0; border-top: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-card, #cc-root, #cc-root.aside { transition: none; }
+}
+@media (prefers-reduced-transparency: reduce) { .cc-card { background: var(--l-surface-solid, #fff); backdrop-filter: none; -webkit-backdrop-filter: none; } }
+@media (prefers-contrast: more) { .cc-card { border: 1.5px solid var(--l-text-2, #555); } .cc-spot { box-shadow: 0 0 0 200vmax rgba(0,0,0,.7), 0 0 0 3px var(--l-text, #000); } }
+@media (max-width: 420px) { .cc-card { padding-left: 16px; } .cc-seat { display: none; } .cc-foot { margin-left: 0; } }

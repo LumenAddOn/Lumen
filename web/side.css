@@ -1,0 +1,61 @@
+/* The Explain bubble's header: Google · ChatGPT · Claude · OpenEvidence tabs, Explain card, menu, close.
+   It is a clear page on the bubble's glass (sidebar.py), 36px tall on the top bar's centre line. Its controls are
+   26px capsules 5px in from the bubble's edges, a cushion of glass all round them, and their ends (13px) are
+   concentric with the bubble's 18px corners. */
+html.lumen-side-header, html.lumen-side-header body { height: 100%; margin: 0; overflow: hidden; }
+html.lumen.lumen-page.lumen-side-header, html.lumen.lumen-page.lumen-side-header body { background: transparent !important; }
+html.lumen-side-header body { font-size: 14px; }
+.side-h { position: relative; height: 100vh; box-sizing: border-box; display: flex; align-items: center; gap: 4px; padding: 0 5px; background: transparent; }
+.side-h .sp { flex: 1; }
+.seg { display: inline-flex; position: relative; background: color-mix(in srgb, var(--l-text) 8%, transparent); border-radius: 999px; padding: 2px; }
+.seg button { position: relative; z-index: 1; border: 0 !important; background: transparent !important; box-shadow: none !important;
+  height: 22px; padding: 0 11px !important; min-height: 0 !important; font-size: 12px !important; font-weight: 600 !important;
+  letter-spacing: .005em; color: var(--l-text-2) !important; border-radius: 999px !important; }
+.seg button.on { color: var(--l-text) !important; }
+.seg .thumb { position: absolute; top: 2px; bottom: 2px; border-radius: 999px; background: var(--l-surface-solid);
+  box-shadow: 0 1px 2px rgba(0,0,0,.10), 0 0 0 .5px rgba(0,0,0,.04);
+  transition: transform 320ms cubic-bezier(.3,.9,.3,1), width 320ms cubic-bezier(.3,.9,.3,1); }
+/* the keyboard's place: a ring you can see on glass (pointer clicks don't show it) */
+.side-h button:focus-visible { outline: 2px solid var(--l-accent) !important; outline-offset: 1px; }
+.icon-btn { width: 26px; height: 26px; min-height: 26px !important; padding: 0 !important; display: grid; place-items: center;
+  border-radius: 999px !important; background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--l-text-2) !important; }
+.icon-btn:hover { background: var(--l-surface-hover) !important; color: var(--l-text) !important; }
+.icon-btn svg { width: 15px; height: 15px; }
+.side-h .explain { display: inline-flex; align-items: center; gap: 5px; padding: 0 11px !important; height: 26px; min-height: 0 !important; line-height: 1 !important;
+  font-size: 12px !important; font-weight: 600 !important; color: var(--l-accent-ink) !important; background: var(--l-accent) !important;
+  border-color: transparent !important; box-shadow: 0 2px 8px color-mix(in srgb, var(--l-accent) 26%, transparent) !important; white-space: nowrap; }
+.side-h .explain svg { width: 13px; height: 13px; flex: none; }
+.side-h .explain.busy { opacity: 1 !important; }
+.side-h .explain.busy svg { animation: side-spark 1s ease-in-out infinite; }
+@keyframes side-spark { 50% { transform: rotate(72deg) scale(.8); opacity: .6; } }
+.side-h .explain:disabled { opacity: .4; box-shadow: none !important; cursor: default; transform: none !important; }
+.side-h > * { flex: none; }
+.side-h .sp { flex: 1 1 0; min-width: 0; }
+/* narrow sidebar (side.js fit): Explain card's icon only, then tighter, then snugger names, then just the site you're on,
+   then that site's name shortened */
+.side-h.c1 .explain span { display: none; } .side-h.c1 .explain { padding: 0 8px !important; }
+.side-h.c2 { gap: 3px; } .side-h.c2 .seg button { padding: 0 9px !important; }
+.side-h.c2b .seg button { padding: 0 7px !important; font-size: 11.5px !important; }
+.side-h.c3 .seg { background: transparent; } .side-h.c3 .seg .thumb { display: none; }
+.side-h.c3 .seg button:not(.on) { display: none !important; } .side-h.c3 .seg button { pointer-events: none; font-weight: 650; font-size: 12px !important; }
+.side-h.c4 .seg { flex: 0 1 auto; min-width: 0; }
+.side-h.c4 .seg button.on { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .side-h .explain.busy svg { animation: none; } .seg .thumb { transition: none; } }
+/* only the sites you're signed into: with just one, it's a quiet title rather than a one-button switch */
+.seg button[hidden] { display: none !important; }
+.seg.single { background: transparent; }
+.seg.single .thumb { display: none; }
+.seg.single button { pointer-events: none; font-weight: 650; }
+/* not signed in yet: the button says "Sign in" (the site's own sign-in page is below) */
+.side-h .explain.gate svg { width: 14px; height: 14px; }
+/* nothing to explain yet (home): the button is plainly off (an outline, not the accent), and pressing it says what to
+   do here in the header, over the site switch, for a few seconds */
+.side-h .explain.off { background: transparent !important; color: var(--l-text-3) !important; cursor: default;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--l-text) 22%, transparent) !important; }
+.side-h .explain.off:hover { color: var(--l-text-2) !important; }
+.side-h .hint { position: absolute; z-index: 3; left: 5px; top: 5px; bottom: 5px; display: flex; align-items: center; padding: 0 12px;
+  border-radius: 13px; background: var(--l-surface-solid); color: var(--l-text); font-size: 11.5px; font-weight: 550; line-height: 1.2;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--l-text) 10%, transparent); overflow: hidden;
+  opacity: 0; transform: translateY(2px); pointer-events: none; transition: opacity 160ms ease, transform 160ms ease; }
+.side-h.hinting .hint { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .side-h .hint { transition: opacity 120ms linear; transform: none; } }

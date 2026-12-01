@@ -1,0 +1,192 @@
+/* ⌘K bar + Pip's chat bubbles. Uses Lumen's theme tokens, with fallbacks so it
+   still looks right if the reskin is switched off. */
+.as-root { display: none; position: fixed; inset: 0; z-index: 9980; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif; }
+.as-root.on { display: block; }
+/* opened over the finish games (games.js .lg): above them, so what you type shows where it goes */
+.as-root.over { z-index: 2147483100; }
+/* the review page styles its body as the card (centred, big text): don't inherit that */
+.as-root, .as-bubbles { text-align: left; font-size: 14px; line-height: 1.35; font-weight: 400; letter-spacing: normal; }
+.as-root *, .as-bubbles * { box-sizing: border-box; }
+.as-scrim { position: absolute; inset: 0; background: rgba(10, 12, 20, .26); backdrop-filter: blur(3px) saturate(120%); -webkit-backdrop-filter: blur(3px) saturate(120%); }
+.as-bar {
+  will-change: transform, opacity; position: absolute; left: 50%; top: max(28px, 9vh); width: min(680px, calc(100vw - 32px)); margin-left: calc(min(680px, calc(100vw - 32px)) / -2);
+  background: var(--l-glass-thick, color-mix(in srgb, var(--l-surface-solid, #fff) 86%, transparent)); color: var(--l-text, #1d1d1f);
+  -webkit-backdrop-filter: var(--l-glass-blur-thick, blur(40px) saturate(190%)); backdrop-filter: var(--l-glass-blur-thick, blur(40px) saturate(190%));
+  border: 1px solid var(--l-border, rgba(0,0,0,.08)); border-radius: 18px;
+  box-shadow: var(--l-glass-shadow-lg, 0 2px 6px rgba(0,0,0,.08), 0 30px 80px rgba(0,0,0,.28)); overflow: hidden; transform-origin: 50% 0;
+}
+.as-top { display: flex; align-items: center; gap: 12px; padding: 12px 16px 12px 12px; }
+.as-pipslot { width: 44px; height: 44px; flex: none; }
+.as-minipip { width: 44px; height: 44px; display: block; }
+.as-input { flex: 1; min-width: 0; border: 0 !important; outline: none !important; background: transparent !important; box-shadow: none !important;
+  font-size: 20px !important; line-height: 1.3; font-weight: 400; font-family: inherit; letter-spacing: -0.01em; color: var(--l-text, #1d1d1f); padding: 6px 0 !important; text-align: left; }
+.as-input::placeholder { color: var(--l-text-3, #8e8e93); }
+.as-kbd, .as-foot kbd { font-size: 10.5px !important; font-weight: 600; line-height: 1; font-family: inherit; color: var(--l-text-3, #8e8e93); border: 1px solid var(--l-border, rgba(0,0,0,.1)); border-radius: 5px; padding: 3px 5px; background: transparent; }
+.as-body { max-height: min(56vh, 520px); overflow-y: auto; border-top: 1px solid var(--l-border, rgba(0,0,0,.08)); overscroll-behavior: contain; }
+.as-body:has(.as-results:empty):has(.as-chat:empty) { border-top: 0; }
+.as-results { padding: 6px; }
+.as-results:empty { padding: 0; }
+.as-sec { font-size: 11px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: var(--l-text-3, #8e8e93); padding: 10px 10px 4px; }
+.as-item { display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 10px; cursor: default; min-height: 24px; }
+.as-item.sel { background: var(--l-accent, #0a84ff); color: var(--l-accent-ink, #fff); }
+.as-item.down { transform: scale(.985); transition: transform 80ms ease-out; }
+.as-item .ic { width: 26px; height: 26px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px;
+  background: color-mix(in srgb, var(--l-text, #000) 6%, transparent); color: var(--l-text-2, #6e6e73); }
+.as-item .ic svg { width: 15px; height: 15px; }
+.as-item.sel .ic { background: rgba(255,255,255,.2); color: inherit; }
+.as-item.k-ask .ic, .as-item.k-resume .ic { background: var(--l-accent-soft, rgba(10,132,255,.14)); color: var(--l-accent, #0a84ff); }
+.as-item.k-ask.sel .ic, .as-item.k-resume.sel .ic { background: rgba(255,255,255,.22); color: inherit; }
+.as-item .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.as-item .t { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.as-item .s { font-size: 12px; color: var(--l-text-3, #8e8e93); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.as-item.sel .s { color: inherit; opacity: .8; }
+.as-item .r { font-size: 12px; font-weight: 600; color: var(--l-text-3, #8e8e93); font-variant-numeric: tabular-nums; }
+.as-item.sel .r { color: inherit; opacity: .85; }
+.as-empty { padding: 18px 16px; font-size: 13px; color: var(--l-text-3, #8e8e93); }
+.as-foot { display: flex; gap: 16px; padding: 8px 16px; border-top: 1px solid var(--l-border, rgba(0,0,0,.08)); font-size: 11.5px; color: var(--l-text-3, #8e8e93); }
+.as-foot kbd { margin-right: 3px; }
+.as-bar.chatting .as-foot { display: none; }
+.as-chat { display: flex; flex-direction: column; gap: 8px; padding: 0 16px; }
+.as-bar.chatting .as-chat { padding: 14px 16px 16px; }
+
+/* messages (shared by the bar and the bubbles) */
+.as-msg { max-width: 82%; padding: 9px 13px; border-radius: 18px; font-size: 14px; line-height: 1.42; word-wrap: break-word; }
+.as-msg p { margin: 0; } .as-msg p + p, .as-msg ul + p, .as-msg p + ul { margin-top: 6px; }
+.as-msg ul { margin: 2px 0; padding-left: 18px; } .as-msg li + li { margin-top: 2px; }
+.as-msg code { font-size: 12.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: color-mix(in srgb, var(--l-text,#000) 8%, transparent); padding: 1px 4px; border-radius: 4px; }
+.as-msg.me { align-self: flex-end; background: var(--l-accent, #0a84ff); color: var(--l-accent-ink, #fff); border-bottom-right-radius: 6px; }
+.as-msg.pip { align-self: flex-start; background: color-mix(in srgb, var(--l-text, #000) 7%, var(--l-surface-solid, #fff)); color: var(--l-text, #1d1d1f); border-bottom-left-radius: 6px; }
+.as-msg.err { background: color-mix(in srgb, var(--l-again, #ff3b30) 12%, var(--l-surface-solid, #fff)); }
+.as-think { display: inline-flex; gap: 4px; padding: 12px 14px; }
+.as-think i { width: 7px; height: 7px; border-radius: 50%; background: var(--l-text-3, #8e8e93); animation: as-dot 1.1s ease-in-out infinite; }
+.as-think i:nth-child(2) { animation-delay: .15s; } .as-think i:nth-child(3) { animation-delay: .3s; }
+@keyframes as-dot { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-4px); opacity: 1; } }
+.as-confirm { align-self: stretch; border: 1px solid var(--l-border, rgba(0,0,0,.1)); border-radius: 14px; padding: 12px 14px; background: var(--l-surface-solid, #fff); box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+.as-confirm .t { font-size: 14px; font-weight: 650; }
+.as-confirm .d { font-size: 12.5px; color: var(--l-text-2, #6e6e73); margin-top: 3px; overflow-wrap: anywhere; }
+.as-confirm .b { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+:root:root .as-confirm .b button, :root:root .as-changed button, :root:root button.as-keybtn { all: unset; font-weight: 600; font-size: 13px; line-height: 1; font-family: inherit; padding: 8px 14px; border-radius: 999px; cursor: default;
+  background: color-mix(in srgb, var(--l-text, #000) 7%, transparent); color: var(--l-text, #1d1d1f); transition: transform 90ms ease-out, filter 120ms ease; }
+:root:root .as-confirm .b button:active, :root:root .as-changed button:active, :root:root button.as-keybtn:active { transform: scale(.95); }
+:root:root .as-confirm .b button.as-yes { background: var(--l-accent, #0a84ff); color: var(--l-accent-ink, #fff); }
+.as-confirm .as-yes:focus-visible { outline: 2px solid var(--l-accent, #0a84ff); outline-offset: 2px; }
+.as-confirm.done .b { display: none; }
+.as-confirm.done { opacity: .6; }
+.as-confirm.no .t { text-decoration: line-through; }
+/* the thinking bubble can say what it's waiting for */
+.as-dots { display: inline-flex; gap: 4px; align-items: center; }
+.as-think.long { flex-direction: column; align-items: flex-start; gap: 8px; max-width: 82%; }
+.as-wait { font-size: 12.5px; line-height: 1.4; color: var(--l-text-2, #6e6e73); }
+/* a quiet line under a reply: a backup is answering, your ChatGPT plan is in use */
+.as-note { align-self: flex-start; padding: 0 6px; font-size: 12px; line-height: 1.4; color: var(--l-text-3, #8e8e93); }
+:root:root button.as-link { all: unset; font: inherit; font-weight: 600; color: var(--l-accent, #0a84ff); cursor: default; border-radius: 4px; }
+:root:root button.as-link:hover { text-decoration: underline; }
+:root:root button.as-link:focus-visible { outline: 2px solid var(--l-accent, #0a84ff); outline-offset: 2px; }
+/* "Connect AI to Pip": your ChatGPT plan, or a free Groq key, without leaving the chat */
+.as-brain .b { justify-content: flex-start; flex-wrap: wrap; }
+:root:root .as-brain .b button.as-siwc { background: #000; color: #fff; }
+:root:root .as-brain.dk .b button.as-siwc { background: #fff; color: #000; }
+:root:root .as-brain .b button:disabled { opacity: .6; }
+:root:root .as-brain .b button:focus-visible { outline: 2px solid var(--l-accent, #0a84ff); outline-offset: 2px; }
+.as-brain .as-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; font-size: 12.5px; color: var(--l-text-3, #8e8e93); }
+.as-brain .as-keyrow { margin-top: 10px; }
+.as-brain .as-key { width: 100%; box-sizing: border-box; border: 1px solid var(--l-border, rgba(0,0,0,.12)); border-radius: 9px; padding: 8px 10px;
+  font: inherit; font-size: 13px; background: var(--l-bg, #fff); color: var(--l-text, #1d1d1f); outline: none; }
+.as-brain .as-key:focus { border-color: var(--l-accent, #0a84ff); box-shadow: 0 0 0 3px var(--l-accent-soft, rgba(10,132,255,.2)); }
+.as-brain .as-bmsg { margin-top: 8px; font-size: 12.5px; font-weight: 600; color: var(--l-again, #ff3b30); overflow-wrap: anywhere; }
+.as-brain .as-busy { display: flex; align-items: center; gap: 8px; }
+.as-spin { flex: none; width: 13px; height: 13px; box-sizing: border-box; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--l-text, #000) 16%, transparent);
+  border-top-color: var(--l-accent, #0a84ff); animation: as-spin 800ms linear infinite; }
+@keyframes as-spin { to { transform: rotate(360deg); } }
+.as-confirm.as-brain.done { opacity: 1; }
+.as-bubbles.away { visibility: hidden; pointer-events: none; }
+.as-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+:root:root button.as-keybtn:focus-visible { outline: 2px solid var(--l-accent, #0a84ff); outline-offset: 2px; }
+.as-brain .as-ok { display: flex; align-items: center; gap: 6px; color: var(--l-good, #34c759); }
+@media (prefers-reduced-motion: reduce) { .as-spin { animation-duration: 2400ms; } }
+.as-changed { align-self: flex-start; display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; color: var(--l-good, #34c759); padding: 2px 4px; }
+:root:root .as-changed button { padding: 5px 11px; font-size: 12px; }
+:root:root button.as-keybtn { align-self: flex-start; background: var(--l-accent, #0a84ff); color: var(--l-accent-ink, #fff); }
+
+/* Pip's chat: one frosted glass sheet beside Pip (or filling Pip's own window).
+   The sheet is the only translucent layer; everything on it is solid, so text
+   stays readable over any page. */
+.as-bubbles { display: none; position: fixed; z-index: 9988; width: 340px; flex-direction: column; gap: 8px; padding: 10px;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+  background: var(--l-glass, color-mix(in srgb, var(--l-surface-solid, #fff) 72%, transparent));
+  -webkit-backdrop-filter: var(--l-glass-blur, blur(28px) saturate(180%)); backdrop-filter: var(--l-glass-blur, blur(28px) saturate(180%));
+  border: 1px solid var(--l-border, rgba(0,0,0,.08)); border-radius: 22px;
+  box-shadow: var(--l-glass-shadow-lg, 0 2px 8px rgba(0,0,0,.08), 0 24px 60px rgba(0,0,0,.22)); }
+.as-bubbles.on { display: flex; }
+.as-head { display: flex; align-items: center; gap: 8px; padding: 0 2px 2px 4px; flex: none; }
+.as-head b { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; color: var(--l-text, #1d1d1f); }
+.as-head-pip { width: 26px; height: 26px; flex: none; display: inline-flex; }
+.as-head-pip svg { width: 26px; height: 26px; }
+.as-bubbles.thinking .as-head-pip svg { animation: as-bob 0.9s ease-in-out infinite; }
+@keyframes as-bob { 50% { transform: translateY(-2px) rotate(-4deg); } }
+.as-head-sp { flex: 1; }
+:root:root .as-head button.as-hbtn { all: unset; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--l-text-3, #8e8e93); cursor: default; transition: background-color 120ms ease, transform 90ms ease-out; }
+:root:root .as-head button.as-hbtn:hover { background: color-mix(in srgb, var(--l-text, #000) 8%, transparent); color: var(--l-text, #1d1d1f); }
+:root:root .as-head button.as-hbtn:active { transform: scale(.9); }
+:root:root .as-head button.as-hbtn svg { width: 13px; height: 13px; }
+.as-stack { display: flex; flex-direction: column; gap: 7px; overflow-y: auto; padding: 4px 2px; min-height: 0; flex: 1 1 auto;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px); mask-image: linear-gradient(to bottom, transparent 0, #000 14px); }
+.as-bubbles .as-msg.pip { background: var(--l-surface-solid, #fff); border: 1px solid var(--l-border, rgba(0,0,0,.06)); }
+.as-bubbles .as-confirm { box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.as-bubbles .as-changed { background: var(--l-surface-solid, #fff); border-radius: 999px; padding: 4px 4px 4px 12px; border: 1px solid var(--l-border, rgba(0,0,0,.06)); }
+.as-say { display: flex; align-items: center; gap: 6px; padding: 5px 5px 5px 14px; border-radius: 999px; flex: none;
+  background: var(--l-surface-solid, #fff); border: 1px solid var(--l-border, rgba(0,0,0,.08)); }
+.as-say:focus-within { border-color: var(--l-accent, #0a84ff); box-shadow: 0 0 0 3px var(--l-accent-soft, rgba(10,132,255,.15)); }
+.as-say input { flex: 1; min-width: 0; border: 0 !important; outline: none !important; background: transparent !important; box-shadow: none !important;
+  font-size: 14px !important; line-height: 1.3; font-family: inherit; color: var(--l-text, #1d1d1f); padding: 6px 0 !important; text-align: left; }
+.as-say input::placeholder { color: var(--l-text-3, #8e8e93); }
+/* Pip's own window: the sheet fills it */
+.as-bubbles.as-panel { position: fixed; inset: 0; width: auto !important; max-height: none !important; border-radius: 0; border: 0; padding: 12px 14px 14px; box-shadow: none;
+  background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.as-bubbles.as-panel .as-head { padding-bottom: 6px; }
+.as-bubbles.as-panel .as-msg { max-width: 88%; }
+:root:root .as-say button.as-send { all: unset; width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex: none; cursor: default; transition: transform 90ms ease-out; }
+:root:root .as-say button.as-send { background: var(--l-accent, #0a84ff); color: var(--l-accent-ink, #fff); }
+:root:root .as-say button.as-send svg { width: 16px; height: 16px; }
+:root:root .as-say button.as-send:active { transform: scale(.9); }
+
+@media (prefers-reduced-motion: reduce) { .as-think i { animation: none; opacity: .7; } }
+@media (prefers-contrast: more) {
+  .as-bar, .as-bubbles, .as-bubbles .as-msg.pip, .as-say, .as-confirm { background: var(--l-surface-solid, #fff); backdrop-filter: none; border: 1.5px solid var(--l-text-2, #555); }
+  .as-item .s, .as-sec, .as-foot { color: var(--l-text-2, #555); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .as-bar, .as-bubbles:not(.as-panel) { background: var(--l-surface-solid, #fff); backdrop-filter: none; }
+}
+
+:root:root .as-confirm .b button:hover, :root:root .as-changed button:hover { filter: brightness(.96); }
+:root:root .as-say button.as-send:hover, :root:root .as-confirm .b button.as-yes:hover, :root:root button.as-keybtn:hover { filter: brightness(1.08); }
+
+/* suggestion chips above the message box (until the chat gets going): solid pills on the glass sheet, like the replies */
+.as-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 2px; flex: none; }
+.as-chips[hidden] { display: none !important; }
+:root:root button.as-chip { all: unset; box-sizing: border-box; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: inherit; font-size: 12.5px; font-weight: 600; line-height: 1.2; letter-spacing: -0.005em; padding: 6px 11px; border-radius: 999px; cursor: default;
+  color: var(--l-text, #1d1d1f); background: var(--l-surface-solid, #fff); border: 1px solid var(--l-border, rgba(0,0,0,.08)); box-shadow: 0 1px 2px rgba(0,0,0,.05);
+  transition: transform 90ms ease-out, background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  animation: as-chip-in 340ms cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(var(--i, 0) * 28ms); }
+:root:root button.as-chip:hover { color: var(--l-accent, #0a84ff); border-color: color-mix(in srgb, var(--l-accent, #0a84ff) 40%, transparent);
+  background: color-mix(in srgb, var(--l-accent, #0a84ff) 7%, var(--l-surface-solid, #fff)); }
+:root:root button.as-chip:active { transform: scale(.95); }
+:root:root button.as-chip:focus-visible { outline: 2px solid var(--l-accent, #0a84ff); outline-offset: 2px; }
+@keyframes as-chip-in { from { opacity: 0; transform: translateY(5px) scale(.96); } }
+.as-bubbles.as-panel .as-chips { padding: 2px 0 2px; }
+@media (prefers-reduced-motion: reduce) { :root:root button.as-chip { animation: none; transition: none; } }
+@media (prefers-contrast: more) { :root:root button.as-chip { border: 1.5px solid var(--l-text-2, #555); box-shadow: none; } }
+/* the suggested next step under a change (e.g. "Unsuspend them too") */
+:root:root button.as-chip.as-follow { align-self: flex-start; margin: 2px 0 8px; color: var(--l-accent, #0a84ff); border-color: color-mix(in srgb, var(--l-accent, #0a84ff) 40%, transparent);
+  flex: none; max-width: 92%; white-space: normal; overflow: visible; text-align: left; line-height: 1.3; border-radius: 14px; }   /* never squashed, never cut short */
+/* the chat's messages keep their own height: in a full, scrolling chat a flex column would otherwise squeeze them */
+.as-stack > *, .as-chat > * { flex-shrink: 0; }
+/* choices under a reply (a short question's options, or what to do next): a row of the same pills, the newest set only */
+.as-choices { display: flex; flex-wrap: wrap; gap: 6px; align-self: flex-start; max-width: 92%; margin: 0 0 6px; }
+:root:root .as-choices button.as-chip.as-follow { margin: 0; }
+/* the ⌘K bar's first row when it understood a request: the action's icon in the accent colour, like Ask */
+.as-item.k-do .ic { background: var(--l-accent-soft, rgba(10,132,255,.14)); color: var(--l-accent, #0a84ff); }
+.as-item.k-do.sel .ic { background: rgba(255,255,255,.22); color: inherit; }

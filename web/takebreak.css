@@ -1,0 +1,107 @@
+/* The Schedule window (web/takebreak.js): Postpone · Catch up · Cram in one small window. Lumen's tokens
+   (lumen.css) and Profile's controls (profile.css: .seg, .group/.row, .stepper, .switch, .pill), so it looks
+   like the rest. The Cram pane's own parts are in cram.css. */
+html.lumen-break, html.lumen-break body { height: 100%; }
+html.lumen-break body { margin: 0; padding: 0; overflow: hidden; }
+/* a small app window: the header and tabs stay put, the pane scrolls if the window is short, the buttons stay at the bottom */
+.tb { box-sizing: border-box; max-width: 560px; height: 100vh; margin: 0 auto; padding: 22px 20px 18px;
+  display: flex; flex-direction: column; gap: 14px; }
+.tb > * { animation: tb-rise calc(520ms * var(--l-motion, 1)) cubic-bezier(.2,.8,.2,1) both; }
+.tb > :nth-child(2) { animation-delay: calc(40ms * var(--l-motion, 1)); }
+.tb > :nth-child(3) { animation-delay: calc(70ms * var(--l-motion, 1)); }
+.tb > :nth-child(4) { animation-delay: calc(100ms * var(--l-motion, 1)); }
+.tb > :nth-child(5) { animation-delay: calc(130ms * var(--l-motion, 1)); }
+@keyframes tb-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.tb-head { display: flex; align-items: center; gap: 12px; }
+.tb-ic { flex: none; width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; color: var(--l-accent); background: var(--l-accent-soft); }
+.tb-ic svg { width: 22px; height: 22px; }
+.tb-ht { min-width: 0; }
+.tb-head h1 { margin: 0; font-size: 22px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; color: var(--l-text); }
+.tb-scope { margin: 2px 0 0; font-size: 13px; color: var(--l-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.tb-seg { display: flex; flex-wrap: nowrap; align-self: stretch; }
+html.lumen:not(.lumen-reviewer) .tb-seg button { flex: 1; text-align: center; padding: 7px 11px; font-size: 13px; transition: background-color 160ms ease, color 160ms ease, transform 100ms ease-out; }
+html.lumen:not(.lumen-reviewer) .tb-seg button:active { transform: scale(.97); }
+.tb-lead { margin: -2px 4px 0; min-height: 2.9em; font-size: 13px; line-height: 1.45; color: var(--l-text-2); }
+
+/* the panes share one place: the window is as tall as the tallest, so a tab never resizes it. The pane you
+   pick fades in with a 3px rise while the other fades out; both are live CSS transitions, so a quick second
+   switch simply turns them around from where they are, and nothing waits for them. */
+.tb-panes { display: grid; grid-template-rows: minmax(0, 1fr); flex: 1 1 auto; min-height: 0; margin: -4px -20px 0; }
+.tb-pane { grid-area: 1 / 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 14px; box-sizing: border-box;
+  padding: 4px 20px 6px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  opacity: 0; transform: translateY(3px); visibility: hidden; pointer-events: none;
+  transition: opacity calc(260ms * var(--l-motion, 1)) ease-out, transform calc(260ms * var(--l-motion, 1)) cubic-bezier(.2,.8,.2,1),
+    visibility 0s linear calc(260ms * var(--l-motion, 1)); }
+.tb-pane.on { opacity: 1; transform: none; visibility: visible; pointer-events: auto;
+  transition: opacity calc(260ms * var(--l-motion, 1)) ease-out, transform calc(260ms * var(--l-motion, 1)) cubic-bezier(.2,.8,.2,1), visibility 0s; }
+html.tb-still .tb-pane, html.tb-still .tb-fp { transition: none !important; }
+.tb-pane > * { flex-shrink: 0; }
+/* where a pane scrolls under the tabs or the buttons, its edge fades instead of cutting off (takebreak.js sets these) */
+.tb-pane.fade-b { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); }
+.tb-pane.fade-t { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 16px); mask-image: linear-gradient(to bottom, transparent, #000 16px); }
+.tb-pane.fade-t.fade-b { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 16px, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(to bottom, transparent, #000 16px, #000 calc(100% - 22px), transparent); }
+/* (Postpone's chart takes some of the room the taller Cram pane leaves: takebreak.js growChart) */
+/* (measuring each pane's natural height, for the window's size) */
+html.tb-measure .tb { height: auto; }
+html.tb-measure .tb-panes { flex: none; grid-template-rows: auto; }
+html.tb-measure .tb-pane { overflow: visible; }
+html.tb-measure .tb-pane[data-pane="p"] .tb-chart { height: 128px !important; }
+.tb-group .row label small { max-width: 30ch; }
+.tb-group .stepper .num { min-width: 64px; font-weight: 650; }
+html.lumen:not(.lumen-reviewer) .stepper button:disabled { opacity: .4; }
+
+/* the preview: a sentence or two, then two weeks of bars (ghost = due now, solid = after) */
+.tb-prev { padding: 14px 14px 10px; border-radius: 12px; background: var(--l-surface-solid); border: 1px solid var(--l-border); }
+.tb-l1 { margin: 0; font-size: 14.5px; line-height: 1.35; font-weight: 650; letter-spacing: -0.01em; color: var(--l-text); font-variant-numeric: tabular-nums; }
+.tb-l2 { margin: 4px 0 0; min-height: 1.4em; font-size: 13px; line-height: 1.4; color: var(--l-text-2); font-variant-numeric: tabular-nums; }
+.tb-chart { display: flex; gap: 3px; height: 128px; margin-top: 14px; }
+.tb-c { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.tb-bars { flex: 1; display: flex; align-items: flex-end; justify-content: center; gap: 1px; border-bottom: 1px solid var(--l-border);
+  border-radius: 4px 4px 0 0; transition: background-color 140ms ease; }
+.tb-c:hover .tb-bars { background: color-mix(in srgb, var(--l-text) 4%, transparent); }
+.tb-b { display: block; width: 42%; max-width: 9px; height: 0; border-radius: 3px 3px 1px 1px;
+  transition: height calc(420ms * var(--l-motion, 1)) cubic-bezier(.2,.8,.2,1); }
+.tb-b.now { background: color-mix(in srgb, var(--l-text) 15%, transparent); }
+.tb-b.after { background: var(--l-accent); }
+.tb-lab { height: 12px; font-size: 10px; line-height: 12px; font-weight: 500; color: var(--l-text-3); text-align: center; white-space: nowrap; overflow: visible; }
+.tb-c:first-child .tb-lab { text-align: left; }
+.tb-legend { display: flex; justify-content: flex-end; gap: 14px; margin-top: 8px; font-size: 11.5px; color: var(--l-text-2); }
+.tb-legend i { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 2px; vertical-align: 0; }
+.tb-legend i.now { background: color-mix(in srgb, var(--l-text) 15%, transparent); }
+.tb-legend i.after { background: var(--l-accent); }
+
+/* the buttons stay at the bottom (the pane above scrolls). Each pane brings its own row of buttons; they
+   share one place like the panes do. */
+.tb-foot { flex: none; margin: -6px -20px -18px; padding: 8px 20px 16px; display: grid; }
+.tb-fp { grid-area: 1 / 1; display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0;
+  opacity: 0; visibility: hidden; transition: opacity calc(200ms * var(--l-motion, 1)) ease-out, visibility 0s linear calc(200ms * var(--l-motion, 1)); }
+.tb-fp.on { opacity: 1; visibility: visible; transition: opacity calc(200ms * var(--l-motion, 1)) ease-out, visibility 0s; }
+.tb-hint { margin-right: auto; min-width: 0; font-size: 11.5px; line-height: 1.35; color: var(--l-text-3); }
+html.lumen:not(.lumen-reviewer) .tb-foot button.pill { flex: none; white-space: nowrap; padding: 9px 16px; font-size: 13.5px; transition: transform 100ms ease-out, opacity 160ms ease, filter 160ms ease; }
+html.lumen:not(.lumen-reviewer) .tb-foot button.pill:not(:disabled):active { transform: scale(.97); }
+html.lumen:not(.lumen-reviewer) .tb-foot button.pill.accent:not(:disabled):hover { filter: brightness(1.06); }
+html.lumen:not(.lumen-reviewer) .tb-foot button.pill:disabled { opacity: .45; }
+
+/* over a picture: frosted glass behind everything that holds text */
+html.lumen-bgimg .tb-head { padding: 12px 14px; border-radius: 16px; background: var(--l-surface); border: 1px solid var(--l-border); }
+html.lumen-bgimg :is(.tb-head, .tb-prev, .tb-group, .tb-seg) { -webkit-backdrop-filter: blur(26px) saturate(170%); backdrop-filter: blur(26px) saturate(170%); }
+html.lumen-bgimg .tb-lead, html.lumen-bgimg .tb-hint { display: block; padding: 4px 8px; border-radius: 8px; background: var(--l-surface); }
+html.lumen-bgimg .tb-hint { display: inline-block; }
+
+@media (prefers-contrast: more) { .tb-b.now, .tb-legend i.now { background: color-mix(in srgb, var(--l-text) 35%, transparent); } }
+@media (prefers-reduced-motion: reduce) {
+  .tb > * { animation: none; }
+  .tb-b, .tb-bars { transition: none; }
+  .tb-pane, .tb-pane.on { transform: none; transition: opacity 160ms ease, visibility 0s linear 160ms; }
+  .tb-pane.on { transition: opacity 160ms ease, visibility 0s; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  html.lumen-bgimg :is(.tb-head, .tb-prev, .tb-group, .tb-seg, .tb-lead, .tb-hint) { background: var(--l-surface-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-contrast: more) {
+  .tb-prev, .tb-group { border-color: var(--l-text-2); }
+  .tb-lead, .tb-scope, .tb-hint { color: var(--l-text); }
+}
+@media (max-width: 380px) { .tb { padding: 16px 14px 14px; } .tb-hint { display: none; } }

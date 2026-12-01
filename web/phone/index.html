@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1013" media="(prefers-color-scheme: dark)">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lumen remote">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="icon" href="/icon-180.png">
+<link rel="stylesheet" href="/phone.css">
+<title>Lumen remote</title>
+</head>
+<body data-screen="s-connecting" class="hand-right ans-swipe">
+<div id="say" class="sr" role="status" aria-live="polite"></div>
+
+<section id="s-connecting" class="center">
+  <div class="spinner" aria-hidden="true"></div>
+  <p>Connecting to Anki&hellip;</p>
+</section>
+
+<section id="s-code" class="center" hidden>
+  <form id="code-form" class="panel" novalidate>
+    <h1>Type the code shown in Anki</h1>
+    <label for="code-in" class="sr">Code</label>
+    <input id="code-in" name="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"
+           inputmode="text" enterkeyhint="go" maxlength="16" placeholder="XXXX-XXXX-XXXX" aria-describedby="code-err code-help">
+    <p id="code-help" class="muted">In Anki: Tools, Lumen, Phone remote. Dashes are optional.</p>
+    <p id="code-err" class="err" hidden></p>
+    <button id="code-go" class="primary" type="submit">Connect</button>
+  </form>
+</section>
+
+<section id="s-lost" class="center" hidden>
+  <div class="panel">
+    <p id="lost-msg"></p>
+    <button id="lost-code" class="primary" type="button">Type a code</button>
+  </div>
+</section>
+
+<section id="s-remote" hidden>
+  <header class="top" id="top">
+    <button id="deck-btn" class="deckbtn" type="button" aria-haspopup="dialog" aria-controls="decks">
+      <span class="deckrow"><span id="deck-name" class="deckname">Lumen remote</span>
+        <svg class="updown" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 9.5 4-4 4 4M8 14.5l4 4 4-4"/></svg></span>
+      <span class="subline"><span id="dot" class="dot" aria-hidden="true"></span><span id="conn" class="conn">Connecting</span><span id="prog" class="prog"></span></span>
+    </button>
+    <button id="gear" class="iconbtn" type="button" aria-label="Settings" aria-haspopup="dialog" aria-controls="sheet" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h8.5M18.5 7.5H20M4 16.5h1.5M11.5 16.5H20"/><circle cx="15.5" cy="7.5" r="2.5"/><circle cx="8.5" cy="16.5" r="2.5"/></svg>
+    </button>
+  </header>
+  <div id="ptr" class="ptr" aria-hidden="true"><span class="ptr-ring"></span></div>
+  <div class="notices">
+    <div id="banner" class="banner glass" role="status" hidden><span id="banner-text"></span><button id="banner-act" class="link" type="button" hidden>Reconnect</button></div>
+    <p id="modal" class="note glass" role="status" hidden>Anki has a window open. Finish it on the computer.</p>
+  </div>
+
+  <main id="stage" class="stage">
+    <article id="card" class="card" aria-label="Card">
+      <div id="tint" class="tint" aria-hidden="true"></div>
+      <div id="card-body" class="card-body">
+        <div id="face-q" class="face fq"></div>
+        <div id="divider" class="divider" hidden><span>Answer</span></div>
+        <div id="face-a" class="face fa" hidden></div>
+        <div id="empty" class="empty">
+          <p id="empty-kicker" class="kicker"></p>
+          <p id="empty-title" class="etitle"></p>
+          <p id="empty-sub" class="esub"></p>
+          <div id="due" class="due" hidden>
+            <span class="n-new"><b id="due-new">0</b>New</span>
+            <span class="n-lrn"><b id="due-lrn">0</b>Learning</span>
+            <span class="n-rev"><b id="due-rev">0</b>To review</span>
+          </div>
+        </div>
+      </div>
+    </article>
+    <!-- the four swipes, on the card's own edges: each one grows as the card heads its way -->
+    <span id="cue-1" class="cue cue-l again" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></svg></span>
+    <span id="cue-3" class="cue cue-r good" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg></span>
+    <span id="cue-4" class="cue cue-u easy" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 14.5 6-6 6 6"/></svg></span>
+    <span id="cue-2" class="cue cue-d hard" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></svg></span>
+    <div id="stamp" class="stamp" aria-hidden="true"></div>
+    <div id="toast" class="toast glass" role="status" hidden><span id="toast-text"></span><button id="toast-undo" class="link" type="button">Undo</button></div>
+  </main>
+
+  <div id="controls" class="controls">
+    <div id="side" class="side">
+      <button id="decks-side" class="sec" type="button" aria-haspopup="dialog" aria-controls="decks" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="8" width="13" height="12" rx="2.5"/><path d="M7.5 4.5h10a3 3 0 0 1 3 3v9"/></svg><span>Decks</span></button>
+      <button id="pause" class="sec" type="button" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg><span>Stop</span></button>
+      <button id="audio" class="sec" type="button" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3z"/><path d="M16 9a4.5 4.5 0 0 1 0 6M18.8 6.5a8 8 0 0 1 0 11"/></svg><span>Replay</span></button>
+      <button id="undo" class="sec" type="button" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Undo</span></button>
+    </div>
+    <div id="main" class="main">
+      <div id="v-question" class="view" hidden>
+        <button id="show" class="big show" type="button"><span>Show answer</span><small>or tap the card</small></button>
+      </div>
+      <!-- Answer with Swipe: what each swipe does and when it's due again, in the place the buttons had. Not buttons:
+           a tap leans the card that way to show the swipe. (The four buttons stay for screen readers and keyboards.) -->
+      <div id="v-swipe" class="view swipemap" aria-hidden="true" hidden>
+        <span id="sm1" class="smi again" data-e="1"><span class="w"><svg viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></svg>Again</span><span class="lbl"></span></span>
+        <span id="sm2" class="smi hard" data-e="2"><span class="w"><svg viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></svg>Hard</span><span class="lbl"></span></span>
+        <span id="sm4" class="smi easy" data-e="4"><span class="w"><svg viewBox="0 0 24 24"><path d="m6 14.5 6-6 6 6"/></svg>Easy</span><span class="lbl"></span></span>
+        <span id="sm3" class="smi good" data-e="3"><span class="w">Good<svg viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg></span><span class="lbl"></span></span>
+      </div>
+      <div id="v-answer" class="view eases" hidden>
+        <button id="e4" class="ease easy" type="button"><span class="w">Easy</span><span class="lbl"></span></button>
+        <button id="e3" class="ease good" type="button"><span class="w">Good</span><span class="lbl"></span></button>
+        <button id="e2" class="ease hard" type="button"><span class="w">Hard</span><span class="lbl"></span></button>
+        <button id="e1" class="ease again" type="button"><span class="w">Again</span><span class="lbl"></span></button>
+      </div>
+      <div id="v-overview" class="view" hidden>
+        <button id="start" class="big show" type="button"><span>Start studying</span></button>
+      </div>
+      <div id="v-finale" class="view" hidden>
+        <button id="finale-back" class="big plain" type="button"><span>Deck list in Anki</span></button>
+      </div>
+      <div id="v-game" class="view" hidden>
+        <button id="game-close" class="big plain" type="button"><span>Close game</span></button>
+      </div>
+      <div id="v-pick" class="view" hidden>
+        <button id="pick" class="big show" type="button" aria-haspopup="dialog" aria-controls="decks"><span>Choose a deck</span></button>
+      </div>
+    </div>
+  </div>
+
+  <button id="handle" class="handle" type="button" aria-label="Decks" aria-haspopup="dialog" aria-controls="decks">
+    <span class="grab" aria-hidden="true"></span><span class="handle-t">Decks</span>
+  </button>
+</section>
+
+<!-- the gesture guide: a glass panel over the buttons; the card makes room above it and stays live (a real swipe closes it) -->
+<div id="coach" class="coach glass-thick" role="dialog" aria-labelledby="coach-title" hidden>
+  <span class="grab" aria-hidden="true"></span>
+  <h2 id="coach-title">Answer with a swipe</h2>
+  <div class="coach-pad" aria-hidden="true">
+    <span class="c-lb c-u" data-e="4">&uarr; Easy</span>
+    <span class="c-lb c-l" data-e="1">&larr; Again</span>
+    <span class="c-box"><span class="c-card"><i></i><i></i><i></i></span></span>
+    <span class="c-lb c-r" data-e="3">Good &rarr;</span>
+    <span class="c-lb c-d" data-e="2">&darr; Hard</span>
+  </div>
+  <p>Tap the card for the answer, then swipe it. Two fingers tap to undo. Rather use buttons? Choose them in Settings.</p>
+  <button id="coach-ok" class="primary" type="button">Got it</button>
+</div>
+
+<div id="scrim" class="scrim" hidden></div>
+
+<div id="decks" class="sheet" role="dialog" aria-modal="true" aria-labelledby="decks-title" hidden>
+  <div class="sheet-grip"><span class="grab" aria-hidden="true"></span></div>
+  <div class="sheet-head"><h2 id="decks-title">Decks</h2><button id="decks-close" class="chip" type="button">Done</button></div>
+  <label for="decks-search" class="sr">Search decks</label>
+  <input id="decks-search" class="search" type="search" enterkeyhint="search" placeholder="Search decks" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <p id="decks-msg" class="sheet-msg" role="status" hidden></p>
+  <p class="dlegend" aria-hidden="true"><span class="n-new">New</span><span class="n-lrn">Learn</span><span class="n-rev">Due</span></p>
+  <ul id="decks-list" class="decklist" role="tree" aria-labelledby="decks-title" data-scroll></ul>
+  <p class="sheet-foot">Tap a deck to study it on the computer.</p>
+</div>
+
+<div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+  <div class="sheet-grip"><span class="grab" aria-hidden="true"></span></div>
+  <div class="sheet-head"><h2 id="sheet-title">Settings</h2><button id="sheet-close" class="chip" type="button">Done</button></div>
+  <div class="sheet-body" data-scroll>
+    <div class="group">
+      <div class="row col"><span>Answer with<small id="o-answer-note">Tap the card for the answer, then swipe it: right Good, left Again, up Easy, down Hard.</small></span>
+        <div class="seg seg-2" id="seg-answer" role="radiogroup" aria-label="Answer with" aria-describedby="o-answer-note"><span class="thumb" aria-hidden="true"></span>
+          <button type="button" role="radio" data-answer="swipe" aria-checked="true">Swipe</button>
+          <button type="button" role="radio" data-answer="buttons" aria-checked="false">Buttons</button>
+        </div>
+      </div>
+      <!-- only with buttons: a swipe has no buttons to place (its few small ones sit in one row at the bottom) -->
+      <div class="fold" id="hand-fold">
+        <div class="row col"><span>Buttons for<small>Puts the answer buttons where your thumb rests.</small></span>
+          <div class="seg" id="seg-hand" role="radiogroup" aria-label="Buttons for"><span class="thumb" aria-hidden="true"></span>
+            <button type="button" role="radio" data-hand="left" aria-checked="false">Left hand</button>
+            <button type="button" role="radio" data-hand="both" aria-checked="false">Both</button>
+            <button type="button" role="radio" data-hand="right" aria-checked="false">Right hand</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="group">
+      <label class="row"><span>Larger text</span><input id="o-large" class="sw" type="checkbox" role="switch"></label>
+      <label class="row" id="o-vibrate-row"><span>Vibrate</span><input id="o-vibrate" class="sw" type="checkbox" role="switch"></label>
+      <label class="row" id="o-awake-row"><span>Keep the screen on while studying</span><input id="o-awake" class="sw" type="checkbox" role="switch"></label>
+      <div class="row"><span>How the remote works</span><button id="tour-again" class="chip" type="button">Show</button></div>
+    </div>
+    <p class="row-note" id="o-awake-note" hidden>Keep the screen on: this browser can't do it for a page on your Wi-Fi. Set a longer screen lock while you study.</p>
+    <div class="group" id="forget-row" hidden>
+      <div class="row"><span>This phone is remembered for 30 days.</span><button id="forget" class="chip danger" type="button">Forget this phone</button></div>
+    </div>
+    <p class="about">Lumen phone remote. Ideas from Ankimote and Anki Clicker. No analytics. These settings stay on this phone.</p>
+  </div>
+</div>
+
+<!-- the first time this phone connects: a short walkthrough, one idea a page. Pages swipe sideways; the sheet
+     pulls down to skip. Parts marked data-for show only with that way of answering or that phone (phone.js tourFit). -->
+<div id="tour" class="sheet tour" role="dialog" aria-modal="true" aria-labelledby="tour-title" tabindex="-1" hidden>
+  <div class="sheet-grip"><span class="grab" aria-hidden="true"></span></div>
+  <div class="tour-head"><h2 id="tour-title" class="sr">How the remote works</h2><span id="tour-count" class="sr" aria-live="polite"></span>
+    <button id="tour-skip" class="chip" type="button">Skip</button></div>
+  <div id="tour-view" class="tour-view">
+    <div id="tour-track" class="tour-track">
+      <section class="tpage" data-k="tap" aria-roledescription="step">
+        <div class="tart" aria-hidden="true"><div class="tphone">
+          <div class="tcard t-tap"><i></i><i></i><i class="s"></i><span class="tans"><b></b><i></i><i class="s"></i></span></div>
+          <span class="tfinger"></span></div></div>
+        <h3>Tap for the answer</h3>
+        <p>Read the question, then tap the card to show the answer.</p>
+      </section>
+      <section class="tpage" data-k="swipe" data-for="swipe" aria-roledescription="step">
+        <div class="tart" aria-hidden="true"><div class="coach-pad tpad">
+          <span class="c-lb c-u" data-e="4">&uarr; Easy</span>
+          <span class="c-lb c-l" data-e="1">&larr; Again</span>
+          <span class="c-box"><span class="c-card"><i></i><i></i><i></i></span></span>
+          <span class="c-lb c-r" data-e="3">Good &rarr;</span>
+          <span class="c-lb c-d" data-e="2">&darr; Hard</span>
+        </div></div>
+        <h3>Swipe to answer</h3>
+        <p>Right for Good, left for Again, up for Easy, down for Hard. The map under the card shows when each comes back.</p>
+      </section>
+      <section class="tpage" data-k="buttons" data-for="buttons" aria-roledescription="step">
+        <div class="tart" aria-hidden="true"><div class="tphone tbtns">
+          <span class="tb easy">Easy<em>4d</em></span><span class="tb good">Good<em>10m</em></span>
+          <span class="tb hard">Hard<em>6m</em></span><span class="tb again">Again<em>1m</em></span></div></div>
+        <h3>Press to answer</h3>
+        <p>Again, Hard, Good and Easy sit under your thumb, each with when the card comes back.</p>
+      </section>
+      <section class="tpage" data-k="undo" aria-roledescription="step">
+        <div class="tart" aria-hidden="true"><div class="tphone">
+          <div class="tcard t-undo"><i></i><i></i><i class="s"></i></div>
+          <span class="ttoast">Good<b>Undo</b></span><span class="tfinger"></span></div></div>
+        <h3>Undo a slip</h3>
+        <p data-for="swipe">Changed your mind? Tap Undo, or tap the card with two fingers.</p>
+        <p data-for="buttons">Changed your mind? Tap Undo and the card comes back.</p>
+      </section>
+      <section class="tpage" data-k="top" aria-roledescription="step">
+        <div class="tart" aria-hidden="true"><div class="tphone ttop">
+          <span class="tdeck">Cardio<svg viewBox="0 0 24 24"><path d="m8 9.5 4-4 4 4M8 14.5l4 4 4-4"/></svg></span>
+          <span class="tgear"><svg viewBox="0 0 24 24"><path d="M4 7.5h8.5M18.5 7.5H20M4 16.5h1.5M11.5 16.5H20"/><circle cx="15.5" cy="7.5" r="2.5"/><circle cx="8.5" cy="16.5" r="2.5"/></svg></span>
+          <span class="ttip tt-d">Decks</span><span class="ttip tt-s">Settings</span>
+          <div class="tcard t-small"><i></i><i class="s"></i></div></div></div>
+        <h3>Decks and settings</h3>
+        <p>Tap the deck&rsquo;s name to pick a deck. Settings, on the right: swipes or buttons, larger text, and this tour.</p>
+      </section>
+      <section class="tpage" data-k="home" data-for="browser" aria-roledescription="step">
+        <div class="tart" aria-hidden="true"><div class="tphone thome">
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          <span class="tapp"><img src="/icon-180.png" alt=""><small>Lumen</small></span></div></div>
+        <h3>Keep it on your Home Screen</h3>
+        <p data-for="ios">In Safari, tap Share <svg class="tglyph" viewBox="0 0 24 24" role="img" aria-label="(the square with an arrow)"><path d="M12 15V4M8 7.5 12 3.5l4 4M7 10.5H5.5v10h13v-10H17"/></svg>, then Add to Home Screen. It asks for the code once.</p>
+        <p data-for="other">In your browser&rsquo;s menu <svg class="tglyph" viewBox="0 0 24 24" role="img" aria-label="(the three dots)"><circle cx="12" cy="5.5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="18.5" r="1.3"/></svg>, tap Add to Home screen. Next time it&rsquo;s one tap.</p>
+      </section>
+    </div>
+  </div>
+  <div id="tour-dots" class="tour-dots" aria-hidden="true"></div>
+  <button id="tour-next" class="primary" type="button">Next</button>
+</div>
+
+<div id="ask" class="sheet ask" role="dialog" aria-modal="true" aria-labelledby="ask-title" hidden>
+  <div class="sheet-grip"><span class="grab" aria-hidden="true"></span></div>
+  <h2 id="ask-title">Connected to Anki.</h2>
+  <p>Remember this phone for 30 days?</p>
+  <p class="muted">Then it connects without scanning, but only while the remote is on in Anki. On shared Wi-Fi, choose Not now.</p>
+  <div class="ask-buttons"><button id="ask-no" class="chip" type="button">Not now</button><button id="ask-yes" class="primary" type="button">Remember</button></div>
+</div>
+
+<script src="/phone.js"></script>
+</body>
+</html>

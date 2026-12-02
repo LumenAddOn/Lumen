@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Keys work again after a long task on a Mac.** When the loading card for a long task (checking the database, importing) closed, a Mac could leave no window with the keyboard, so Space and every other key did nothing until you clicked. The keyboard now goes straight back to Anki.
 - **Cram is marked as new and in development.** Its description in the Schedule window starts with a small label saying so, since it may change in later versions.
 
 ## 1.1.0

@@ -21,8 +21,8 @@ import sys
 import time
 
 from aqt import gui_hooks, mw
-from aqt.qt import (QBuffer, QColor, QFont, QFontMetrics, QGuiApplication, QImage, QIODevice, QPainter, QPainterPath, QPoint,
-                    QPointF, QRect, QRectF, QRegion, QSize, Qt, QTimer, QWidget)
+from aqt.qt import (QApplication, QBuffer, QColor, QFont, QFontMetrics, QGuiApplication, QImage, QIODevice, QPainter,
+                    QPainterPath, QPoint, QPointF, QRect, QRectF, QRegion, QSize, Qt, QTimer, QWidget)
 from aqt.webview import AnkiWebView
 
 from .util import conf, script_json, WEB
@@ -117,6 +117,7 @@ class LoaderWindow(QWidget):
         self.web.set_bridge_command(self.on_bridge, self)
         self.web.onEsc = self.cancel
         self.kind = None
+        self._back = self._back_focus = None   # the window (and widget) that had the keyboard before the card came up
         self._fit()
         self.build()
 
@@ -241,6 +242,9 @@ class LoaderWindow(QWidget):
         # Shown clear until the page has drawn this opening (it says "drawn"): its last frame is still the
         # previous card, maybe at another size. The card fades in from nothing anyway, so this costs no time.
         self.setWindowOpacity(0.0)
+        aw = QApplication.activeWindow()
+        if aw is not None and aw is not self:   # (a card already up keeps the first one's)
+            self._back, self._back_focus = aw, QApplication.focusWidget()
         self.show()
         self.raise_()
         QTimer.singleShot(200, lambda: self.isVisible() and self.setWindowOpacity(1.0))   # (never stays clear)
@@ -287,7 +291,34 @@ class LoaderWindow(QWidget):
             self.web.eval("window.lumenLoader && lumenLoader.set({hide: true});")
         except Exception:
             pass
+        had = self.isActiveWindow()
         self.hide()
+        if had or self._back is not None:
+            QTimer.singleShot(0, self._give_back)
+
+    def _give_back(self) -> None:
+        """The keyboard goes back where it was. The card takes it while it's up (Esc cancels), and on a Mac hiding a
+        window like this one can leave no window with the keyboard: Space and every other key did nothing until you
+        clicked. Only when no window has it and Anki is still the app in front (never pulled forward from another app),
+        so where the system already handed it back (Windows, Linux) this does nothing."""
+        if self.isVisible():   # up again meanwhile: its own close gives the keyboard back
+            return
+        back, focus, self._back, self._back_focus = self._back, self._back_focus, None, None
+        try:
+            if QApplication.activeWindow() is not None:
+                return
+            if QGuiApplication.applicationState() != Qt.ApplicationState.ApplicationActive:
+                return
+            win = back if back is not None and back.isVisible() else (mw if mw.isVisible() else None)
+            if win is None:
+                return
+            win.activateWindow()
+            if focus is not None and (focus is win or win.isAncestorOf(focus)) and focus.isVisible():
+                focus.setFocus()
+            elif win is mw:
+                mw.web.setFocus()
+        except RuntimeError:   # (a window that has gone since)
+            pass
 
 
 def _theme() -> str:

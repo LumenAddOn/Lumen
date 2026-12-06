@@ -7,7 +7,7 @@ import json
 
 from aqt import gui_hooks, mw
 
-from .util import conf, effective_theme, script_json, WEB
+from .util import conf, effective_theme, look, script_json, WEB
 
 
 def _ctx_class(context) -> str | None:
@@ -41,7 +41,7 @@ def _frosted() -> bool:
     try:
         from . import background, focus
 
-        return bool(focus.on()) and background.active() is not None
+        return bool(focus.on()) and bool(conf().get("restyle_ui", True)) and background.active() is not None
     except Exception:  # noqa: BLE001
         return False
 
@@ -147,10 +147,21 @@ def _chat_open() -> bool:
         return False
 
 
-def head_snippet(page_class: str, context_name: str | None = None, sb_wait: bool = False) -> str:
+def page_globals(c: dict | None = None) -> dict:
+    """window.LUMEN on a page: what your assistant and the tools read (whether it shows, how fast things move, who it
+    is, its personality, the chat kept open)."""
+    c = conf() if c is None else c
+    return {'mascot': bool(c.get('mascot_enabled', True)), 'motion': MOTION.get(c.get('motion', 'relaxed'), 1),
+            'assistant': assistant_info(), 'persona': persona(), 'keepChat': keep_chat(), 'chatOpen': _chat_open()}
+
+
+def head_snippet(page_class: str, context_name: str | None = None, sb_wait: bool = False, theme: str | None = None) -> str:
     """Runs before first paint so there's no flash of the old theme. sb_wait: no scrollbar until lumen.js has fitted
-    the page (lumen.css lumen-sb-wait; only where lumen.js comes too)."""
+    the page (lumen.css lumen-sb-wait; only where lumen.js comes too). theme: another theme than Lumen's own now (the
+    Explain bubble's header in Anki's own look: Follow Anki), which brings no picture."""
     c = conf()
+    eff = effective_theme()
+    theme = theme or eff
     classes = page_class.split()
     top = 0
     if "lumen-toolbar" in classes and mw.state in TINTED_STATES:
@@ -175,8 +186,8 @@ def head_snippet(page_class: str, context_name: str | None = None, sb_wait: bool
         "<script>(function(){var r=document.documentElement;"
         f"r.classList.add('lumen',...{script_json(classes + (['lumen-sb-wait'] if sb_wait else []))});"
         f"r.style.setProperty('--l-top','{top}px');" + ww +
-        f"r.dataset.lumenTheme={script_json(effective_theme())};"
-        f"window.LUMEN={script_json({'mascot': bool(c.get('mascot_enabled', True)), 'motion': MOTION.get(c.get('motion', 'relaxed'), 1), 'assistant': assistant_info(), 'persona': persona(), 'keepChat': keep_chat(), 'chatOpen': _chat_open()})};"
+        f"r.dataset.lumenTheme={script_json(theme)};"
+        f"window.LUMEN={script_json(page_globals(c))};"
         f"r.style.setProperty('--l-motion','{MOTION.get(c.get('motion', 'relaxed'), 1)}');"
         # The same screen rebuilt moments after it was left (a refresh, not a visit): load "quiet":
         # no entrance animations, same scroll position, your assistant stays put.
@@ -187,7 +198,7 @@ def head_snippet(page_class: str, context_name: str | None = None, sb_wait: bool
         "addEventListener('pagehide',function(){try{sessionStorage.setItem('lumenLeft',JSON.stringify({k:k,t:Date.now(),y:scrollY}))}catch(e){}});"
         "}catch(e){}"
         "})();</script>"
-        + _bg_head(context_name)
+        + (_bg_head(context_name) if theme == eff else "")
         + (_PANEL_OPENING if "lumen-panel" in classes and _page_dark() else "")
     )
 
@@ -226,10 +237,82 @@ def _page_dark() -> bool:
     return bool(PALETTES.get(t, PALETTES["glass"])["dark"])
 
 
+# Anki's own look, with Lumen's tools: the screens that get the tools, and the class each is known by (mascot.js keeps
+# a spot of its own for each, and "Show your assistant on every screen" off keeps it to your decks).
+TOOL_PAGES = {"DeckBrowser": "lumen-decks", "Overview": "lumen-overview", "Reviewer": "lumen-reviewer"}
+
+
+_tools_last = {"cls": None}
+
+
+def _chat_back(cls: str) -> bool:
+    """Anki rebuilds its whole deck list or deck page after many changes (a deck added or renamed by your assistant,
+    the Browse window closing). With the chat open on it, the same screen built again brings the chat back, as if
+    nothing had happened (Lumen's own home screen updates in place instead)."""
+    same = _tools_last["cls"] == cls
+    _tools_last["cls"] = cls
+    if not same:
+        return False
+    try:
+        from .assistant import session
+
+        return bool(session.shown) and not getattr(session, "in_pipwin", False)
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def tools_content(web_content, context) -> None:
+    """Anki's own look, with Lumen's tools (Tools > Lumen > Look): your decks, a deck's page and the cards exactly as
+    Anki draws them, plus the Cmd+K bar, your assistant and its chat. Not Lumen's stylesheet or runtime (they lay
+    Lumen's look out), its theme, its home screen or study page: only the tools and the colours they're made from,
+    in Anki's own light and dark mode (tools.css). (The top bar's Explain, Remote and Focus: topbar.py.)"""
+    cls = TOOL_PAGES.get(type(context).__name__ if context is not None else "")
+    if not cls:
+        return
+    g = page_globals()
+    g["chatBack"] = _chat_back(cls)
+    # who your assistant is and how it behaves, before mascot.js and avatars.js read it (they boot from the head)
+    web_content.head += ("<script>(function(){document.documentElement.classList.add('lumen-tools'," + script_json(cls)
+                         + ");window.LUMEN=" + script_json(g) + ";})();</script>")
+    web_content.head += f'<script src="{WEB}/avatars.js"></script><script src="{WEB}/mascot.js"></script>'
+    web_content.css.append(f"{WEB}/tools.css")
+    web_content.css.append(f"{WEB}/assistant.css")
+    web_content.css.append(f"{WEB}/timermenu.css")   # (the study timer's menu, from the Timer link in Anki's top bar)
+    web_content.js.append(f"{WEB}/tools.js")
+    web_content.js.append(f"{WEB}/assistant.js")
+    web_content.js.append(f"{WEB}/timermenu.js")
+
+
+def tools_into_page(web) -> None:
+    """Anki's finished-deck page (congrats) is loaded by its address, never through stdHtml, so on_will_set_content
+    doesn't see it: with Anki's own look with Lumen's tools, the same tools go into it once Anki has finished setting
+    it up (gui_hooks.webview_did_inject_style_into_page), so Cmd+K, your assistant and the timer's menu are there too."""
+    if web is not getattr(mw, "web", None) or getattr(mw, "state", "") != "overview" or look() != "tools":
+        return
+    g = page_globals()
+    g["chatBack"] = False
+    css = [f"{WEB}/tools.css", f"{WEB}/assistant.css", f"{WEB}/timermenu.css"]
+    js = [f"{WEB}/avatars.js", f"{WEB}/mascot.js", f"{WEB}/tools.js", f"{WEB}/assistant.js", f"{WEB}/timermenu.js"]
+    try:
+        web.eval("(function(r,G,css,js){if(window.__lumenToolsIn)return;window.__lumenToolsIn=1;"
+                 "r.classList.add('lumen-tools','lumen-overview');window.LUMEN=G;var h=document.head||r;"
+                 # (the finish celebration may have put the tools' colours in already: celebrate._colours_js)
+                 "css.forEach(function(u,i){if(i===0&&document.getElementById('lumen-tools-css'))return;var l=document.createElement('link');"
+                 "l.rel='stylesheet';l.href=u;if(i===0)l.id='lumen-tools-css';h.appendChild(l)});"
+                 "js.forEach(function(u){var s=document.createElement('script');s.src=u;s.async=false;h.appendChild(s)})})"
+                 f"(document.documentElement,{script_json(g)},{script_json(css)},{script_json(js)});")
+    except Exception:  # noqa: BLE001  (Qt already closed the view)
+        pass
+
+
 def on_will_set_content(web_content, context) -> None:
     c = conf()
+    if type(context).__name__ in ("DeckBrowser", "Overview", "Reviewer"):
+        _drawn["look"] = look(c)
     if not c.get("restyle_ui", True):
         paint_window()   # (Anki's own window again, if Lumen's look was just turned off)
+        if look(c) == "tools":
+            tools_content(web_content, context)
         return
     if type(context).__name__ in ("DeckBrowser", "Overview", "Reviewer", "TopToolbar", "Toolbar") or "BottomBar" in type(context).__name__:
         paint_canvas()   # before the new page paints: the theme's colour, not Anki's (no flash of the default)
@@ -293,10 +376,122 @@ def all_webviews():
     return [v for v in views if v is not None]
 
 
+_drawn = {"look": None}   # the look the main window was last drawn in (tools_content / on_will_set_content)
+
+
+def set_look(key: str, source: str = "") -> bool:
+    """Choose the look (Tools > Lumen > Look, Customize > Appearance, Look in the Cmd+K bar): Lumen's look, Anki's own
+    look with Lumen's tools, or Anki's own look only. Every screen of the main window is drawn again in it, the
+    Explain bubble's bay follows, and an open Customize shows the choice (unless it made it). False: no change.
+    (Chosen again after the config editor changed it, it's drawn: the screens may still be in the old one.)"""
+    from .util import LOOKS, look_settings, set_conf
+
+    if key not in LOOKS or (key == look() and key == (_drawn["look"] or key)):
+        return False
+    set_conf(**look_settings(key))
+    relook(key, source)
+    return True
+
+
+def relook(key: str | None = None, source: str = "") -> None:
+    """Draw every screen of the main window, and Lumen's buttons in Anki's open windows, in the look now chosen."""
+    key = key or look()
+    _drawn["look"] = key
+    try:   # (a startup animation still to come or under way has no place now: its curtain comes down)
+        from . import intro
+
+        if not intro._s["played"]:
+            intro._finish()
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        from . import home
+
+        home.reload_fully()   # (a different page, not an update)
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        mw.toolbar.draw()
+        # your decks, a deck's page or the card, and the bottom bar, built again in the new look now (mw.reset waits
+        # while another window has the focus, and never rebuilds the card page: the reviewer only swaps the card)
+        st = getattr(mw, "state", "")
+        if mw.col is None:
+            paint_window()
+        elif st == "deckBrowser":
+            mw.deckBrowser.refresh()
+        elif st == "overview":
+            mw.overview.refresh()
+        elif st == "review":
+            mw.reviewer.show()   # (the card's question again, on a page built in the new look)
+        else:
+            mw.reset()
+    except Exception as e:  # noqa: BLE001  (one view failing never stops the rest)
+        print(f"Lumen: look: {e!r}"[:300])
+    if key != "lumen":   # (behind the pages, Anki's own colour again, not the theme's: theme.paint_view)
+        try:
+            from aqt import colors
+            from aqt.theme import theme_manager
+
+            for web in (mw.toolbar.web, mw.web, mw.bottomWeb):
+                web.page().setBackgroundColor(theme_manager.qcolor(colors.CANVAS))
+        except Exception:  # noqa: BLE001
+            pass
+    try:   # Explain's header, its bay and glass: Lumen's theme, or Anki's own light or dark (background.apply_live)
+        from . import background
+
+        background.apply_live()
+    except Exception:  # noqa: BLE001
+        pass
+    try:   # your assistant's buttons in Browse, Add and Stats, an open Browse window's skin, Anki's built-in pages
+        from . import browser_skin, pages, pipwin
+
+        pipwin.follow_look()
+        browser_skin.refresh_open_browser()
+        pages.refresh()
+    except Exception as e:  # noqa: BLE001
+        print(f"Lumen: look: {e!r}"[:300])
+    if source != "profile":
+        try:
+            from . import profile
+
+            web = getattr(profile._dlg, "web", None) if profile._dlg is not None else None
+            if web is not None:
+                web.eval(f"window.lumenProfile && lumenProfile.look && lumenProfile.look({json.dumps(key)});")
+        except RuntimeError:   # (Qt already closed the window)
+            pass
+
+
+def _watch_config_editor() -> None:
+    """Tools > Add-ons > Config: restyle_ui or lumen_tools changed there draws the screens in that look at once, as
+    choosing it in Tools > Lumen > Look does. (Anki keeps one config action per add-on: the earlier one runs first.)"""
+    try:
+        from . import util
+
+        am = mw.addonManager
+        prev = am.configUpdatedAction(am.addonFromModule(__name__)) or util._config_edited
+    except Exception:  # noqa: BLE001
+        return
+
+    def edited(new) -> None:
+        prev(new)
+        if _drawn["look"] is not None and look() != _drawn["look"]:
+            relook()
+
+    try:
+        am.setConfigUpdatedAction(__name__, edited)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def broadcast_theme(theme: str, flourish_on=None) -> None:
+    from . import sidebar
+    from .util import window_theme
+
+    side = {id(v) for v in sidebar.webviews()}   # (Explain's header: the window's theme, Follow Anki in Anki's own look)
     for web in all_webviews():
         fl = "{x:50,y:0}" if web is flourish_on else "null"
-        web.eval(f"window.lumenSetTheme && lumenSetTheme({json.dumps(theme)}, {fl});")
+        t = window_theme() if id(web) in side else theme
+        web.eval(f"window.lumenSetTheme && lumenSetTheme({json.dumps(t)}, {fl});")
         paint_view(web)
     paint_canvas()
     from . import pipwin
@@ -344,8 +539,11 @@ def paint_view(web) -> None:
     between screens with another theme or your own picture). It is also what shows if a platform
     still bounces at the top or bottom of a page (lumen.css turns overscroll off), so it is always
     the same colour as the page's own background (canvas_color), never black."""
-    if web is None or not conf().get("restyle_ui", True):
+    if web is None:
         return
+    if not conf().get("restyle_ui", True) and web in (getattr(mw, "web", None), getattr(getattr(mw, "toolbar", None), "web", None),
+                                                      getattr(mw, "bottomWeb", None)):
+        return   # (Anki's own look: the main window's views are Anki's; Lumen's own windows keep its theme in every look)
     try:
         from aqt.qt import QColor
 
@@ -460,6 +658,9 @@ def setup() -> None:
     from aqt.qt import QApplication
 
     gui_hooks.webview_will_set_content.append(on_will_set_content)
+    gui_hooks.main_window_did_init.append(_watch_config_editor)   # (after util's and focus's own, so it chains them)
+    if hasattr(gui_hooks, "webview_did_inject_style_into_page"):   # (Anki's finished-deck page: tools_into_page)
+        gui_hooks.webview_did_inject_style_into_page.append(tools_into_page)
     gui_hooks.state_will_change.append(on_state_will_change)
     gui_hooks.state_did_change.append(on_state_change)
     gui_hooks.main_window_did_init.append(paint_canvas)
@@ -468,6 +669,17 @@ def setup() -> None:
         from aqt.qt import QTimer
 
         QTimer.singleShot(0, paint_canvas)
+
+        def side() -> None:   # (Explain's bay and glass, the sites' dark mode, your assistant's buttons in Anki's own
+            # windows: Anki's own light or dark, where they follow it)
+            from . import pipwin, sidebar
+            from .util import window_theme
+
+            if window_theme() == "system":
+                sidebar.on_theme_changed()
+                pipwin.refresh_buttons()
+
+        QTimer.singleShot(0, side)
 
     gui_hooks.theme_did_change.append(anki_theme_changed)
     QApplication.instance().applicationStateChanged.connect(_on_app_state)

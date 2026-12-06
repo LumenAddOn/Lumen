@@ -932,7 +932,8 @@
 
   addEventListener("pagehide", () => { if ((bub && bub.open) || (bar && bar.open && bar.mode === "chat")) call("lumen:pip:closed:page"); });
   // a kept-open chat comes back on this screen once your assistant has landed (not in a small window)
-  if (keep && window.LUMEN && window.LUMEN.chatOpen) setTimeout(() => { if (!small() && !(bub && bub.open)) openBubble({ passive: true }); }, 900);
+  // (and with Anki's own look, the chat that was open when Anki built this same screen again: theme._chat_back)
+  if (window.LUMEN && ((keep && window.LUMEN.chatOpen) || window.LUMEN.chatBack)) setTimeout(() => { if (!small() && !(bub && bub.open)) openBubble({ passive: true }); }, 900);
   function setKeep(on) {
     keep = !!on;
     popupFlag();

@@ -47,7 +47,7 @@ from . import (assistant, background, browser_skin, browser_speed, celebrate, cr
                pages, pipwin, pomodoro, popups, profile, progress, sidebar, study_page, syncpill, tag_pane, takebreak, theme, updater,
                yields)
 from . import coach, focus, mcp_server, topbar
-from .util import THEME_LABELS, THEMES, conf, key_label, set_conf
+from .util import LOOK_LABELS, LOOKS, THEME_LABELS, THEMES, TOURS_NEED_LUMEN, conf, key_label, look, set_conf
 
 try:   # your picture from an early 1.0.0 gets its light copy now, before Anki draws the first page (background.lighten_old)
     background.lighten_old()
@@ -211,14 +211,35 @@ def build_menu() -> None:
         group.addAction(act)
         tm.addAction(act)
         theme_acts[key] = act
+
+    # Look: Lumen's look, Anki's own look with Lumen's tools, or Anki's own look only (util.look, theme.set_look)
+    lm = menu.addMenu("Look")
+    lgroup = QActionGroup(mw)
+    look_acts = {}
+    for key in LOOKS:
+        act = QAction(LOOK_LABELS[key], mw, checkable=True)
+        act.setChecked(look() == key)
+        act.triggered.connect(lambda _=False, k=key: _pick_look(k))
+        lgroup.addAction(act)
+        lm.addAction(act)
+        look_acts[key] = act
     menu.addSeparator()
 
+    def tour(start) -> None:
+        """The tours show you around Lumen's home screen, so they need Lumen's look."""
+        if look() != "lumen":
+            from aqt.utils import tooltip
+
+            tooltip(TOURS_NEED_LUMEN)
+            return
+        start()
+
     a = QAction("Welcome tour", mw)
-    a.triggered.connect(onboard.start)
+    a.triggered.connect(lambda: tour(onboard.start))
     menu.addAction(a)
 
     a = QAction("Show me around", mw)
-    a.triggered.connect(coach.start)
+    a.triggered.connect(lambda: tour(coach.start))
     menu.addAction(a)
     menu.addSeparator()
 
@@ -254,18 +275,6 @@ def build_menu() -> None:
     dnav.toggled.connect(toggle_dnav)
     menu.addAction(dnav)
 
-    skin = QAction("Restyle Anki's interface", mw, checkable=True)
-    skin.setChecked(conf().get("restyle_ui", True))
-
-    def toggle_skin(on: bool) -> None:
-        set_conf(restyle_ui=on)
-        home.reload_fully()
-        mw.toolbar.draw()
-        mw.reset()
-
-    skin.toggled.connect(toggle_skin)
-    menu.addAction(skin)
-
     bskin = QAction("Restyle the Browse window", mw, checkable=True)
     bskin.setChecked(conf().get("restyle_browser", True))
 
@@ -280,12 +289,13 @@ def build_menu() -> None:
 
     def sync_checks() -> None:
         """Profile, Customize, the Cmd+K bar, a game's "Don't show" or the config editor may have changed these
-        since: each check (and Your picture's "…") is read again as the menu or Theme opens. (Setting a check here
-        says nothing back: their signals are held, and the themes only act when chosen.)"""
+        since: each check (and Your picture's "…") is read again as the menu, Theme or Look opens. (Setting a check
+        here says nothing back: their signals are held, and the themes and looks only act when chosen.) Lumen's own
+        deck list and Browse window switches only mean something in Lumen's look, so they're greyed out in the
+        others (each keeps its setting for when Lumen's look comes back)."""
         c = conf()
         for act, on in ((cel, c.get("celebrate_on_finish", True)), (pip, c.get("mascot_enabled", True)),
-                        (dnav, c.get("anki_deck_list", False)), (skin, c.get("restyle_ui", True)),
-                        (bskin, c.get("restyle_browser", True))):
+                        (dnav, c.get("anki_deck_list", False)), (bskin, c.get("restyle_browser", True))):
             act.blockSignals(True)
             act.setChecked(bool(on))
             act.blockSignals(False)
@@ -293,9 +303,16 @@ def build_menu() -> None:
         for k, act in theme_acts.items():   # (also puts the check back after Your picture's chooser was cancelled)
             act.setChecked(k == cur)
         theme_acts["custom"].setText(_theme_label("custom"))
+        now = look(c)
+        for k, act in look_acts.items():
+            act.setChecked(k == now)
+        for act in (dnav, bskin):
+            act.setEnabled(now == "lumen")
 
     menu.aboutToShow.connect(sync_checks)
     tm.aboutToShow.connect(sync_checks)
+    lm.aboutToShow.connect(sync_checks)
+    sync_checks()
 
 
 def _pick_theme(key: str) -> None:
@@ -316,6 +333,10 @@ def _pick_theme(key: str) -> None:
         background.reload_all()
     else:
         dashboard.set_theme(key)
+
+
+def _pick_look(key: str) -> None:
+    theme.set_look(key, source="menu")
 
 
 def on_main_window_init() -> None:

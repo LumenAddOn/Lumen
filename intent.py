@@ -1746,7 +1746,7 @@ def _whole(low: str, raw: str, world: dict) -> dict | None:
 _ANKI_WORDS = re.compile(
     r"\b(?:cards?|decks?|due|reviews?|review|tags?|tagged|suspend\w*|bury|buried|flag\w*|leech\w*|streak|retention|goal|"
     r"progress|study|studied|weak|forecast|anki|filtered|overdue|new cards|my |i |me |you |lumen|focus|timer|pomodoro|"
-    r"theme|remote|phone|party|sync|stats|statistics|insights|settings|profile|limit|schedule|cram|exam|undo|wrong|"
+    r"theme|redesign|restyle|reskin|remote|phone|party|sync|stats|statistics|insights|settings|profile|limit|schedule|cram|exam|undo|wrong|"
     r"missed|failed|again|tomorrow|today|this week|how many|how much|how am i|how's|hows)\b")
 
 
@@ -1902,8 +1902,86 @@ def _r_add_screen(c, fixed, world, carry):
     return None
 
 
+# Tools > Lumen > Look in their words: a look word with Anki's name or a plain one on it ("anki's own look", "the normal anki
+# look", "plain anki"), or Lumen's look and the redesign ("lumen's design", "turn off restyle"). Never "look" alone: "use the
+# glass look" is a theme
+_LOOK_N = r"(?:look|interface|design|ui|style|appearance|layout|skin|dashboard)\b(?! (?:cards?|notes?|decks?|tags?|at|for)\b)"
+_LOOK_PLAIN = (r"\b(?:anki'?s|the anki|original|normal|plain|stock|classic|default|vanilla|old|regular|standard|usual)"
+               r"(?: (?:anki(?:'?s)?|own|original|normal|plain|stock|classic|default|vanilla|old|regular|standard|usual))* " + _LOOK_N + r"|"
+               r"\banki (?:interface|ui|layout|skin)\b|\banki (?:look|design|style|appearance)$|"
+               r"\b(?:plain|vanilla|stock|normal|regular|original|classic|standard|good old) anki\b"
+               r"(?! (?:decks?|cards?|notes?|tags?|settings|options|schedul\w*|stats|sync|add-?ons?|version|shortcuts?|keys?|behaviou?r)\b)|"
+               r"\blooks? like (?:normal |plain |regular |stock |vanilla |good old |the old |old )?anki\b(?!'?s? decks?\b)|\bold anki (?:back|again)\b|"
+               r"\bhow anki (?:normally |usually |used to )?looks?\b|\banki looks? (?:normal|like (?:it used to|it did|before|normal|itself))\b")
+_LOOK_OURS = (r"\b(?:redesign(?:ed)?|restyl(?:e|ed|ing)|re-?skin(?:ned)?)\b|"
+              r"\b(?:lumen(?:'?s)?|new|fancy)(?: own| new)? (?:look|interface|design|ui|style|appearance|layout|skin)\b"
+              r"(?! (?:cards?|notes?|decks?|tags?|at|for)\b)")
+# said as what they don't want: just after "turn off", "i don't like", "stop using", "from", "instead of" ...
+_LOOK_NOT = (r"\b(?:off|disable|hide|remove|get rid of|(?:undo|revert|reverse)(?! to\b)|stop|stop using|no more|kill|ditch|drop|lose|hate|"
+             r"(?:don't|dont|do not) (?:like|love|want|need)|not a fan of|can't stand|cant stand|sick of|tired of|without|instead of|"
+             r"rather than|from|than)\b(?: [\w']+){0,3}? $")
+# ... or with "off", "is too busy" after it
+_LOOK_BAD = (r"(?: [\w']+){0,2}? off\b|"
+             r" (?:is|looks|feels|seems)(?: (?:so|too|really|kinda|a bit|super|very|pretty))? (?:ugly|annoying|distracting|confusing|much|"
+             r"weird|messy|cluttered|bad|busy|slow)\b")
+
+
+@rule
+def _r_look(c, fixed, world, carry):
+    """Tools > Lumen > Look, in any words: "go back to anki's original look", "plain anki", "turn off the redesign", "i don't
+    like the new interface", "bring back lumen's design". It says where the look is and doesn't switch it: a new look draws
+    every screen again, and Anki's own look only takes this chat off Anki's screens. (Before undo, where "go back" is a
+    take-back, and the card verbs, where "turn off the redesign" would suspend cards about "redesign".)"""
+    if re.search(r"\b(?:theme|dark\w*|light\w*|night|colou?rs?|wallpaper|background|brows\w*|deck ?list|decks? (?:page|screen)|"
+                 r"home ?screen)\b", c):
+        return None   # (a theme, the Browse window's switch and Use Anki's original deck list have their own rules)
+    if re.search(r"\b(?:cards?|notes?|tagged|tags?)\b", c):
+        return None   # ("find cards about the original design": a search, about cards)
+    m = re.match(r"(?:study|review|open|go to|show me|start)\s+(?:my\s+|the\s+)?(.+?)(?:\s+deck)?$", c)
+    if m and exact_deck(m.group(1), world):
+        return None   # (a deck by that name: "study anki interface")
+    plain, ours = re.search(_LOOK_PLAIN, c), re.search(_LOOK_OURS, c)
+    dash = None if ours else re.search(r"\b(?:lumen(?:'?s)?|new|fancy)(?: own| new)? dashboard\b", c)
+
+    def unwanted(m) -> bool:
+        return bool(re.search(_LOOK_NOT, c[:m.start()]) or re.match(_LOOK_BAD, c[m.end():]))
+
+    if dash and unwanted(dash):   # ("turn off the new dashboard"; Lumen's dashboard said alone is Insights: _r_screens)
+        ours = dash
+    if not ours and re.fullmatch(r"(?:(?:turn|switch|shut) off|disable)(?: the whole| all of)? lumen(?: add-?on)?|(?:turn|switch|shut) lumen off", c):
+        ours = re.search(r"\blumen\b", c)   # ("turn off lumen": all of it off Anki's screens, not cards about "lumen")
+    if not (plain or ours):
+        return None
+    if plain and ours:   # ("turn off the redesign and use anki's look", "switch from anki's look to lumen's")
+        if unwanted(plain) != unwanted(ours):
+            anki = unwanted(ours)
+        elif re.search(r"\b(?:restyl\w*|redesign\w*|re-?skin\w*) $", c[:plain.start()]):
+            anki = unwanted(ours)   # ("restyle anki's interface": Lumen's look on Anki's screens)
+        else:
+            anki = plain.start() > ours.start()   # (the one said last is where they want to be)
+    else:
+        anki = not unwanted(plain) if plain else unwanted(ours)
+    now = world.get("look")
+    if anki and now == "tools":
+        return _say("You're on Anki's own look, with Lumen's tools. For nothing of Lumen's on Anki's screens: "
+                    "Tools \u2192 Lumen \u2192 Look \u2192 Anki's own look only.", intent="look")
+    if anki and now == "anki":
+        return _say("Anki's own look only is on already. For me, the \u2318K / Ctrl+K bar and Explain, Remote and Focus in Anki's top bar: "
+                    "Tools \u2192 Lumen \u2192 Look \u2192 Anki's own look, with Lumen's tools.", intent="look")
+    if anki:
+        return _say("That's Tools \u2192 Lumen \u2192 Look. Anki's own look, with Lumen's tools gives you Anki's screens as they are "
+                    "and keeps me, the \u2318K / Ctrl+K bar and Explain, Remote and Focus in Anki's top bar. Anki's own look only "
+                    "leaves Anki's screens as Anki has them.", intent="look")
+    if now == "lumen":
+        return _say("Lumen's look is on already.", intent="look")
+    return _say("That's Tools \u2192 Lumen \u2192 Look \u2192 Lumen's look.", intent="look")
+
+
 @rule
 def _r_undo(c, fixed, world, carry):
+    if re.match(r"go back to (?:the |my )?(?:anki'?s?|lumen'?s?|original|old|normal|classic|default|plain|stock|vanilla)\b", c) and \
+            re.search(r"\b(?:look|interface|design|ui|style|appearance|layout|deck ?list|decks? (?:page|screen)|home ?screen)\b", c):
+        return None   # ("go back to anki's original deck list" is a switch: _r_deck_list and _r_look say where)
     # ("scrap that card" is not a take-back: only "scratch that", "never mind (that)" said alone are)
     if not re.search(r"^(?:undo|revert|reverse|take (?:that|it) back|go back|oops|put (?:it|them|that) back|cancel that|unde?o)\b|"
                      r"^(?:nvm|never ?mind(?: that(?: card| one)?)?|scratch that(?: one)?|scrap that|forget (?:about it|that))$|"
@@ -2052,6 +2130,9 @@ def _r_screens(c, fixed, world, carry):
         if aid == "sync" and re.search(r"\bphone\b|\bankimobile\b|\bankidroid\b", c):
             return _do([_step("run_action", {"id": "sync"})], "Sync with AnkiWeb", "sync",
                        "Syncing with AnkiWeb. Your phone gets the changes when AnkiMobile or AnkiDroid syncs too.")
+        if aid in ("coach", "onboard") and world.get("look", "lumen") != "lumen":   # (they show you around Lumen's home screen)
+            return _say("The tours show you around Lumen's home screen: Tools \u2192 Lumen \u2192 Look \u2192 Lumen's look first.",
+                        intent="look")
         return _do([_step("run_action", {"id": aid})], title, "screen:" + aid)
     return None
 
@@ -2100,6 +2181,10 @@ def _r_theme(c, fixed, world, carry):
             return None
     if re.search(r"\bflag\b", c):
         return None
+    if world.get("look", "lumen") != "lumen":   # (Anki's own look: Anki's screens show no theme of Lumen's)
+        return _say("With Anki's own look, your screens follow Anki's own light or dark mode, the theme in Anki's Preferences "
+                    "(Appearance). Lumen's themes colour Lumen's own windows; for them on every screen: Tools \u2192 Lumen \u2192 "
+                    "Look \u2192 Lumen's look.", intent="theme")
 
     def label(t: str) -> str:
         return names.get(t) or t.capitalize()
@@ -2114,7 +2199,7 @@ def _r_theme(c, fixed, world, carry):
         if (name and re.search(r"\b" + re.escape(name) + r"\b", c)) or re.search(r"\b" + t + r"\b", c):
             pick = t
     if not pick:
-        alias = [(r"\bfollow(?:s|ing)? anki\b|\bmatch(?:es|ing)? anki\b|\banki'?s (?:own )?(?:theme|look|colou?rs|light|dark)\b", "system"),
+        alias = [(r"\bfollow(?:s|ing)? anki\b|\bmatch(?:es|ing)? anki\b|\banki'?s (?:own )?(?:theme|colou?rs|light|dark)\b", "system"),
                  (r"\b(?:dark|night|black)\b", "midnight"), (r"\b(?:light|white|bright)\b", "glass"), (r"\b(?:pink|cherry|blossom)\b", "sakura"),
                  (r"\b(?:green|woods)\b", "forest"), (r"\b(?:blue|nord|ocean|arctic)\b", "fjord"), (r"\b(?:orange|warm|fire)\b", "ember"),
                  (r"\b(?:pine|trees|mountain|nature)\b", "pines"), (r"\b(?:system|auto|match my (?:os|computer|mac|windows))\b", "system")]

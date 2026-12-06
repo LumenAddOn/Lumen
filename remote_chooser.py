@@ -168,9 +168,17 @@ def _wayland() -> bool:
 
 
 def _pal() -> dict:
-    """Light or dark with Lumen's page under it (like tooltips over Lumen's pages), not with Anki's own windows."""
+    """Light or dark with Lumen's page under it (like tooltips over Lumen's pages), not with Anki's own windows. With
+    Anki's own look it opens under Anki's own top bar, so it's light or dark with Anki."""
     from . import popups
+    from .util import look_on
 
+    if not look_on():
+        from aqt.theme import theme_manager
+
+        from .browser_skin import palette
+
+        return palette(night=bool(theme_manager.night_mode))
     return popups._tip_p()
 
 

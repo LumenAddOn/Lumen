@@ -1,6 +1,7 @@
 {
     "theme": "pines",
     "restyle_ui": true,
+    "lumen_tools": false,
     "theme_cards": true,
     "restyle_browser": true,
     "mascot_enabled": true,

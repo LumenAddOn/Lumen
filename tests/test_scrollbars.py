@@ -400,7 +400,8 @@ _lumen = types.ModuleType("lumen")
 _lumen.__path__ = [ROOT]
 sys.modules.update({"aqt": _ns(gui_hooks=_hooks), "aqt.qt": _qt, "aqt.webview": _ns(AnkiWebView=object), "lumen": _lumen,
                     "lumen.theme": _ns(head_snippet=lambda *a: "", assistant_info=lambda: {"name": "Pip", "avatar": "pip"}),
-                    "lumen.util": _ns(WEB="", conf=lambda: {}, key_label=lambda k: k, theme_colors=lambda: ("#fff", "#000", "#0a84ff", "#ddd"))})
+                    "lumen.util": _ns(WEB="", conf=lambda: {}, key_label=lambda k: k, theme_colors=lambda t=None: ("#fff", "#000", "#0a84ff", "#ddd"),
+                                     look=lambda c=None: "lumen", window_theme=lambda: "glass")})
 _spec = importlib.util.spec_from_file_location("lumen.pipwin", os.path.join(ROOT, "pipwin.py"))
 pipwin = importlib.util.module_from_spec(_spec)
 sys.modules["lumen.pipwin"] = pipwin

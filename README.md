@@ -100,7 +100,7 @@ Lumen is built to be fast and light: your assistant rests when you're idle, glas
 
 <details><summary><b>Can I go back to Anki's normal look?</b></summary>
 
-Yes. *Tools → Lumen* has switches to use Anki's own deck list or turn the restyle off. Removing Lumen in *Tools → Add-ons* puts everything back.
+Yes. *Tools → Lumen → Look* has **Anki's own look, with Lumen's tools**: Anki's screens exactly as Anki draws them, and you keep ⌘K, your assistant, Explain, Remote and Focus. **Anki's own look only** leaves Anki's screens as Anki has them. Removing Lumen in *Tools → Add-ons* puts everything back.
 </details>
 
 <details><summary><b>Can I use my Claude Pro or Max plan?</b></summary>

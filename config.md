@@ -12,7 +12,8 @@ Some settings are only added here once you change them in Lumen: `greeting_anima
 - `boot_intro`: the startup animation when Anki opens (`true`).
 - `greeting_animation`: the home screen's greeting types itself out (`true`). Customize → Appearance → Typed greeting.
 - `home_widgets`: which cards your home screen shows, as `{"today": true, "streak": true, "retention": true, "due": true, "time": false, "forecast": true, "heatmap": true}` (those are the defaults). Easier with **Customize** on the home screen.
-- `restyle_ui`: the whole reskin on/off (`true`).
+- `restyle_ui`: Lumen's look on Anki's screens (`true`). Off is Anki's own look, and `lumen_tools` says whether Lumen's tools stay on it. Easier in *Tools → Lumen → Look* or Customize → Appearance → Look.
+- `lumen_tools`: with `restyle_ui` off, keep Lumen's tools on Anki's own screens: ⌘K, your assistant and its chat, and Explain, Remote, Focus and the study timer in Anki's own top bar (`false`). This is *Anki's own look, with Lumen's tools*; off is *Anki's own look only*.
 - `restyle_browser`: restyle the Browse window (`true`). Styling only; everything works as before.
 - `theme_cards`: tint the card page to the theme (`true`). Turn it off if your note types have their own colours.
 - `anki_deck_list`: `true` shows Anki's original deck page instead of Lumen's home screen (`false`).

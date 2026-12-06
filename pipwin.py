@@ -14,7 +14,7 @@ from aqt.qt import (QBoxLayout, QByteArray, QEvent, QGridLayout, QHBoxLayout, QI
 from aqt.webview import AnkiWebView
 
 from .theme import head_snippet
-from .util import WEB, conf, key_label, theme_colors
+from .util import WEB, key_label, look, theme_colors, window_theme
 
 PIP_SVG = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 124">'
            '<ellipse cx="60" cy="116" rx="30" ry="5" fill="#000" opacity=".14"/>'
@@ -47,7 +47,7 @@ def pip_icon() -> QIcon:
 
     svg = ICONS.get(assistant_info()["avatar"], PIP_SVG)
     pm = QPixmap()
-    pm.loadFromData(QByteArray(svg.replace("{accent}", theme_colors()[2]).encode()), "SVG")
+    pm.loadFromData(QByteArray(svg.replace("{accent}", theme_colors(window_theme())[2]).encode()), "SVG")
     return QIcon(pm)
 
 
@@ -136,7 +136,8 @@ class _Corner(QObject):
 
 
 def _button_css() -> str:
-    bg, _fg, accent, border = theme_colors()
+    # (it sits in Anki's own Browse, Add and Stats windows: with Anki's own look, in Anki's own light or dark)
+    bg, _fg, accent, border = theme_colors(window_theme())
     return (f"QToolButton#lumenPipButton {{ background: {bg}; border: 1px solid {border}; border-radius: 23px; }}"
             f"QToolButton#lumenPipButton:hover {{ border-color: {accent}; }}"
             f"QToolButton#lumenPipButton:pressed {{ background: {border}; }}"
@@ -152,6 +153,26 @@ def _label(btn: QToolButton) -> None:
     name = assistant_info()["name"]
     btn.setToolTip(f"Ask {name}" + (f" ({key_label('Ctrl+K')})" if getattr(btn, "_lumen_key", False) else ""))   # (⌘K on a Mac)
     btn.setAccessibleName(f"Ask {name}")
+
+
+def follow_look() -> None:
+    """The look changed: your assistant's buttons in Browse, Add and Stats windows already open show (and their Ctrl+K
+    works) with Lumen's look or Lumen's tools, and hide with Anki's own look only, in the look's colours."""
+    from aqt.qt import QApplication
+
+    on = look() != "anki"
+    for w in QApplication.topLevelWidgets():
+        btn = getattr(w, "_lumen_pip_btn", None)
+        if btn is None:
+            continue
+        try:
+            btn.setVisible(on)
+            sc = getattr(w, "_lumen_pip_sc", None)
+            if sc is not None:
+                sc.setEnabled(on)
+        except RuntimeError:   # its window is gone
+            pass
+    refresh_buttons()
 
 
 def refresh_buttons() -> None:
@@ -209,7 +230,7 @@ def _in_sidebar(browser: QWidget, btn: QToolButton) -> bool:
 
 def add_button(window: QWidget, right: int = 16, bottom: int = 16, left: bool = False, shortcut: bool = True,
                sidebar: bool = False) -> None:
-    if not conf().get("restyle_ui", True) or getattr(window, "_lumen_pip_btn", None):
+    if look() == "anki" or getattr(window, "_lumen_pip_btn", None):   # (your assistant: Lumen's look or Lumen's tools)
         return
     btn = QToolButton(window)
     btn.setObjectName("lumenPipButton")

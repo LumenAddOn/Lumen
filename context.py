@@ -20,7 +20,7 @@ import re
 
 from aqt import dialogs, mw
 
-from .util import conf, strip
+from .util import conf, lumen_home, strip
 
 SELECTED = "lumen:selected"
 _QID = re.compile(r"(?i)\b(uworld|amboss|qid):\s*([A-Za-z0-9]+(?:(?:\s*,\s*|\s+(?=\d+(?:\s|,|\)|$)))[A-Za-z0-9]+)*)")
@@ -62,7 +62,7 @@ def _main() -> tuple[list[str], list[str]]:
     col, st = mw.col, mw.state
     facts, here = [], []
     if st == "deckBrowser":
-        at = conf().get("decknav_at")
+        at = conf().get("decknav_at") if lumen_home() else None   # (folders: Lumen's home screen, not Anki's deck list)
         mode = conf().get("decknav_mode", "folders")
         folder = _deck_name(at) if (at and mode == "folders") else ""
         if folder:
@@ -213,7 +213,8 @@ def chips(origin=None) -> list[dict]:
                     _chip("explain", "Explain this card", "Explain this card", True)]
         elif where == "main" and mw.state == "overview":
             here = [_chip("filtered", "Filtered deck from this…", "Make a filtered deck from this deck of ")]
-        elif where == "main" and mw.state == "deckBrowser" and conf().get("decknav_at") and conf().get("decknav_mode", "folders") == "folders":
+        elif where == "main" and mw.state == "deckBrowser" and lumen_home() and conf().get("decknav_at") \
+                and conf().get("decknav_mode", "folders") == "folders":
             here = [_chip("deck", "New deck here…", "Make a deck in here called ")]
         qbank = bool(mw.col.db.scalar("select 1 from tags where tag like ? limit 1", "%#uworld::%"))
     except Exception:

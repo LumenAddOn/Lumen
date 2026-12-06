@@ -78,7 +78,10 @@ sys.modules["lumen.pipwin"] = types.SimpleNamespace(PipWindow=type("PipWindow", 
 sys.modules["lumen.sidebar"] = types.SimpleNamespace(ask=lambda q: None, _set_review_shortcuts=lambda on: None)
 sys.modules["lumen.util"] = types.SimpleNamespace(
     THEMES=["pines", "system", "custom"], THEME_LABELS={"pines": "Misty pines", "system": "Follow Anki", "custom": "Your picture"},
-    conf=lambda: {}, set_conf=lambda **k: None, key_label=lambda k: k, strip=lambda t, n=600: t, conf_get=lambda k, d=None: d)
+    conf=lambda: {}, set_conf=lambda **k: None, key_label=lambda k: k, strip=lambda t, n=600: t, conf_get=lambda k, d=None: d,
+    LOOKS=("lumen", "tools", "anki"), LOOK_LABELS={"lumen": "Lumen's look", "tools": "Anki's own look, with Lumen's tools",
+                                                    "anki": "Anki's own look only"},
+    TOURS_NEED_LUMEN="", look=lambda c=None: "lumen", lumen_home=lambda c=None: True)
 sys.modules["lumen.brain"] = types.SimpleNamespace(available=lambda p=None: False, PROVIDERS={})
 sys.modules["lumen.brainflow"] = types.SimpleNamespace(listen=lambda cb: None)
 for name in ("actions", "knowledge", "intent"):

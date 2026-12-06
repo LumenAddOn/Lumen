@@ -296,7 +296,8 @@ def load_package(lighten):
         return m
 
     stub("util", setup_settings=lambda: SEQ.append("settings put back"), THEME_LABELS={}, THEMES=[], conf=lambda: {},
-         key_label=lambda k: k, set_conf=lambda **c: None)
+         key_label=lambda k: k, set_conf=lambda **c: None, LOOKS=("lumen", "tools", "anki"), LOOK_LABELS={},
+         TOURS_NEED_LUMEN="", look=lambda c=None: "lumen")
     for n in ("assistant", "browser_skin", "browser_speed", "celebrate", "cram", "dashboard", "home", "intro", "loader",
               "moments", "onboard", "pages", "pipwin", "pomodoro", "popups", "profile", "progress", "sidebar", "study_page",
               "syncpill", "tag_pane", "takebreak", "theme", "updater", "yields", "coach", "focus", "mcp_server", "topbar",

@@ -727,7 +727,15 @@ sys.modules["lumen.util"] = types.SimpleNamespace(
     THEME_LABELS=json.loads(re.search(r"THEME_LABELS = (\{.*?\})", open(os.path.join(ROOT, "util.py"), encoding="utf-8").read(), re.S).group(1)
                             .replace(",\n}", "\n}")),   # (the real names, from util.py)
     conf_get=lambda k, d=None: CONF.get(k, d), strip=lambda t, n=600: re.sub(r"<[^>]+>", "", str(t))[:n],
-    notes_fingerprint=lambda: ("fp",), answer_only=lambda t: t, key_label=lambda k: k)
+    notes_fingerprint=lambda: ("fp",), answer_only=lambda t: t, key_label=lambda k: k,
+    # the look (Tools > Lumen > Look), as util.py reads it from the config
+    LOOKS=("lumen", "tools", "anki"),
+    LOOK_LABELS=json.loads(re.search(r"LOOK_LABELS = (\{.*?\})", open(os.path.join(ROOT, "util.py"), encoding="utf-8").read(), re.S).group(1)
+                           .replace(",\n}", "\n}")),
+    TOURS_NEED_LUMEN=json.loads(re.search(r'^TOURS_NEED_LUMEN = (".*")$', open(os.path.join(ROOT, "util.py"), encoding="utf-8").read(), re.M).group(1)),
+    look=lambda c=None: ("lumen" if (CONF if c is None else c).get("restyle_ui", True) else
+                         "tools" if (CONF if c is None else c).get("lumen_tools", False) is True else "anki"),
+    lumen_home=lambda c=None: (CONF if c is None else c).get("restyle_ui", True) and not (CONF if c is None else c).get("anki_deck_list", False))
 
 
 class BrainError(Exception):
@@ -1184,6 +1192,51 @@ check("...and Insights is still Insights", intent.parse("open insights", W)["tit
 dl = intent.parse("use anki's original deck list", W)
 check("Use Anki's original deck list: says where the switch is (not 'Go to your decks')", (dl["kind"], "Tools \u2192 Lumen \u2192 Use Anki's original deck list" in dl["text"]), ("say", True))
 check("...the decks page is still the decks page", intent.parse("go to my decks", W)["title"], "Go to your decks")
+
+# Tools > Lumen > Look, understood without AI: it says where the look is and never switches it (review: "go back to anki's
+# original look" was an undo, "turn off the redesign" suspended cards about "redesign", "anki's own look" browsed AnKing)
+LOOK_ANKI = ("go back to anki's original look", "go back to the normal anki look", "anki's own look", "anki's look", "use anki's normal interface",
+             "plain anki", "vanilla anki", "stock anki", "turn off the redesign", "turn off restyle", "disable the reskin", "turn off lumen's look",
+             "turn off the new look", "turn off the new dashboard", "i don't like the new interface", "can i keep the ai but use anki's look",
+             "keep pip but go back to normal anki", "original look")
+LOOK_LUMEN = ("bring back lumen's design", "use lumen's look", "turn the redesign back on", "turn on lumen's look", "restyle anki again")
+looks = {q: intent.parse(q, W) for q in LOOK_ANKI + LOOK_LUMEN}
+check("Look: says it's Tools → Lumen → Look, and changes nothing",
+      {q: (p["kind"], p["intent"], "Tools → Lumen → Look" in p["text"], p["steps"]) for q, p in looks.items()},
+      {q: ("say", "look", True, []) for q in LOOK_ANKI + LOOK_LUMEN})
+check("...Anki's look: both of Anki's looks, by the menu's names",
+      [q for q in LOOK_ANKI if not ("Anki's own look, with Lumen's tools" in looks[q]["text"] and "Anki's own look only" in looks[q]["text"])], [])
+check("...Lumen's look: by the menu's name", [q for q in LOOK_LUMEN if not looks[q]["text"].endswith("Look → Lumen's look.")], [])
+check("...on Anki's own look, with Lumen's tools already: the other one", intent.parse("go back to anki's original look", dict(W, look="tools"))["text"],
+      "You're on Anki's own look, with Lumen's tools. For nothing of Lumen's on Anki's screens: "
+      "Tools → Lumen → Look → Anki's own look only.")
+check("...on Lumen's look already", intent.parse("use lumen's look", dict(W, look="lumen"))["text"], "Lumen's look is on already.")
+check("...on Anki's own look only already: the one with Lumen's tools",
+      "Look → Anki's own look, with Lumen's tools" in intent.parse("plain anki", dict(W, look="anki"))["text"], True)
+check("...while themes and undo keep their answers", {q: (lambda p: (p["kind"], [(st["tool"], st["args"]) for st in p["steps"]]))(intent.parse(q, W)) for q in (
+      "use the glass look", "use anki's theme", "follow anki", "switch to misty pines", "dark mode", "make it look darker", "go back", "undo",
+      "undo that")}, {
+      "use the glass look": ("do", [("set_theme", {"theme": "glass"})]), "use anki's theme": ("do", [("set_theme", {"theme": "system"})]),
+      "follow anki": ("do", [("set_theme", {"theme": "system"})]), "switch to misty pines": ("do", [("set_theme", {"theme": "pines"})]),
+      "dark mode": ("do", [("set_theme", {"theme": "midnight"})]), "make it look darker": ("none", []),
+      "go back": ("do", [("undo_pip_changes", {"count": 1, "last_request": True})]),
+      "undo": ("do", [("undo_pip_changes", {"count": 1, "last_request": True})]),
+      "undo that": ("do", [("undo_pip_changes", {"count": 1, "last_request": True})])})
+dl = intent.parse("go back to anki's original deck list", W)
+check("...and going back to Anki's original deck list is that switch, not an undo",
+      (dl["kind"], "Tools → Lumen → Use Anki's original deck list" in dl["text"]), ("say", True))
+check("the AI is told the look is Tools → Lumen → Look", "Tools → Lumen → Look" in asst.COMMANDS, True)
+# outside Lumen's look: a theme doesn't change Anki's screens, and the tours need Lumen's home screen, so Pip says so
+for lk in ("tools", "anki"):
+    th = intent.parse("dark mode", dict(W, look=lk))
+    check(f"look {lk}: 'dark mode' says Anki's own light or dark is in Anki's Preferences (no theme change)",
+          (th["kind"], th["steps"], "Anki's Preferences" in th["text"], "Lumen's look" in th["text"]), ("say", [], True, True))
+    tour = intent.parse("show me around", dict(W, look=lk))
+    check(f"look {lk}: 'show me around' says the tours need Lumen's look (none opens)",
+          (tour["kind"], tour["steps"], "Lumen's look first" in tour["text"]), ("say", [], True))
+check("Lumen's look: 'dark mode' still switches the theme", intent.parse("dark mode", dict(W, look="lumen"))["steps"][0]["tool"], "set_theme")
+check("Lumen's look: 'show me around' still opens the tour",
+      intent.parse("show me around", dict(W, look="lumen"))["steps"], [{"tool": "run_action", "args": {"id": "coach"}}])
 
 # the first row says which of the bar's own rows it amounts to, so that one isn't listed again under it
 fresh("deckBrowser")

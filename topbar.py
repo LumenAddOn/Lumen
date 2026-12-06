@@ -104,15 +104,19 @@ _REMOTE_CLICK = ("var r=this.getBoundingClientRect();lumenCmd('lumen:bar:remote:
 _REMOTE_KEY = "if(event.key===' '||event.key==='ArrowDown'){event.preventDefault();this.click();}"
 
 
-def remote_html() -> str:
+def remote_html(native: bool = False) -> str:
+    """native: one of Anki's own top bar links (Anki's own look, with Lumen's tools): Anki's link style, the word, and
+    the green dot after it (never placed absolutely: Anki moves anything absolutely placed out of its links)."""
     import html
 
     st = remote_state(_phone_on())
+    inner = (f'{PHONE_SVG}<span>Remote</span><i class="rm-dot" aria-hidden="true"></i>' if native
+             else f'<i class="rm-ic">{PHONE_SVG}<i class="rm-dot" aria-hidden="true"></i></i><span>Remote</span>')
     return (
-        f'<a class="lumen-tray-btn remote{" live" if st["on"] else ""}" href="#" role="button" aria-haspopup="menu" aria-expanded="false"'
+        f'<a class="{"hitem " if native else ""}lumen-tray-btn remote{" live" if st["on"] else ""}" href="#" role="button"'
+        f' aria-haspopup="menu" aria-expanded="false"'
         f' aria-label="{html.escape(st["label"])}" title="{html.escape(st["tip"])}"'
-        f' onclick="{html.escape(_REMOTE_CLICK)}" onkeydown="{html.escape(_REMOTE_KEY)}">'
-        f'<i class="rm-ic">{PHONE_SVG}<i class="rm-dot" aria-hidden="true"></i></i><span>Remote</span></a>'
+        f' onclick="{html.escape(_REMOTE_CLICK)}" onkeydown="{html.escape(_REMOTE_KEY)}">{inner}</a>'
     )
 
 
@@ -131,14 +135,15 @@ _FOCUS_CLICK = ("if(window.lumenBar&&lumenBar.focusClick)lumenBar.focusClick(thi
 _FOCUS_KEY = "if(event.key===' '){event.preventDefault();this.click();}"
 
 
-def focus_html() -> str:
+def focus_html(native: bool = False) -> str:
+    """native: one of Anki's own top bar links (Anki's own look, with Lumen's tools)."""
     import html
 
     from . import focus
 
     st = focus.state()
     return (
-        f'<a class="lumen-tray-btn focus{" lit" if st["on"] else ""}" href="#" role="button"'
+        f'<a class="{"hitem " if native else ""}lumen-tray-btn focus{" lit" if st["on"] else ""}" href="#" role="button"'
         f' aria-pressed="{"true" if st["on"] else "false"}" aria-label="Focus" title="{html.escape(st["tip"])}"'
         f' onclick="{html.escape(_FOCUS_CLICK)}" onkeydown="{html.escape(_FOCUS_KEY)}">{MOON_SVG}<span>Focus</span></a>'
     )
@@ -148,6 +153,52 @@ def on_left_tray(content: list[str], _toolbar) -> None:
     if conf().get("restyle_ui", True):
         content.insert(0, remote_html())   # (first on the left, before any other add-on's button there)
         content.insert(1, focus_html())    # (and Focus right after it)
+
+
+# ---- Anki's own look, with Lumen's tools: Explain, Remote and Focus as links in Anki's own top bar ----
+# After Anki's Decks, Add, Browse, Stats and Sync, in Anki's own link style (.hitem), so they look like Anki's own and
+# follow everything Anki's bar does (its light and dark mode, its glass while you review, hiding while you study).
+# They do what they do in Lumen's look: Explain opens beside your cards, Remote opens its chooser under it, and Focus
+# turns on or off (a pressed look in Anki's link colour while it's on). web/ankibar.css styles them; the bar gets
+# only that and the little lumenCmd below, not Lumen's look. The phone, moon and bulb show in place of the words
+# when the window is narrow.
+BULB_SVG = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'
+            ' aria-hidden="true" focusable="false"><path d="M9 18h6"/><path d="M10 21h4"/>'
+            '<path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1.1 2V16h5v-.2c.1-.8.5-1.5 1.1-2A6 6 0 0 0 12 3z"/></svg>')
+STOPWATCH_SVG = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'
+                 ' aria-hidden="true" focusable="false"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V10"/><path d="M10 2.5h4"/></svg>')
+
+
+def explain_html() -> str:
+    import html
+
+    from .util import key_label
+
+    tip = (f"Explain: Google, ChatGPT, Claude or OpenEvidence beside your cards, with your own account (no API key)"
+           f" · {key_label('Ctrl+Shift+L')}")
+    return (f'<a class="hitem lumen-tray-btn chat" href="#" role="button" aria-label="Explain" title="{html.escape(tip)}"'
+            f' onclick="return lumenCmd(\'lumen:chat:toggle\'), false">{BULB_SVG}<span>Explain</span></a>')
+
+
+def timer_html() -> str:
+    """The study timer, as a link (always there, hidden while the timer is off, so turning it on or off doesn't
+    redraw the bar: pomodoro.set_enabled). web/ankibar.js shows its time and opens its menu."""
+    try:
+        from . import pomodoro
+
+        on = pomodoro.enabled()
+    except Exception:  # noqa: BLE001
+        on = False
+    hide = "" if on else ' style="display:none"'
+    return (f'<a id="lumen_pomo" class="hitem lumen-tray-btn pomo" href="#" role="button" aria-label="Study timer"'
+            f' title="Study timer: click for options"{hide} onclick="return lumenPomoMenu(this)">{STOPWATCH_SVG}<span>Timer</span></a>')
+
+
+def on_links(links: list[str], _toolbar) -> None:
+    from .util import look
+
+    if look() == "tools":
+        links.extend([explain_html(), remote_html(native=True), focus_html(native=True), timer_html()])
 
 
 _REMOTE_JS = ("(function(s){var b=document.querySelector('.lumen-tray-btn.remote');if(!b)return;"
@@ -180,8 +231,16 @@ def _from_bar(context) -> bool:
 
 
 def _on_set_content(web_content, context) -> None:
-    if type(context).__name__ in ("Toolbar", "TopToolbar") and conf().get("restyle_ui", True):
+    if type(context).__name__ not in ("Toolbar", "TopToolbar"):
+        return
+    if conf().get("restyle_ui", True):
         web_content.head += _head()
+        return
+    from .util import WEB, look
+
+    if look() == "tools":   # (Explain, Remote, Focus and the timer among Anki's own links: on_links)
+        web_content.css.append(f"{WEB}/ankibar.css")
+        web_content.js.append(f"{WEB}/ankibar.js")
 
 
 def _open(arg: str) -> None:
@@ -371,6 +430,7 @@ def setup() -> None:
     gui_hooks.webview_did_receive_js_message.append(on_js)
     gui_hooks.webview_will_set_content.append(_on_set_content)
     gui_hooks.top_toolbar_will_set_left_tray_content.append(on_left_tray)
+    gui_hooks.top_toolbar_did_init_links.append(on_links)
     gui_hooks.reviewer_did_show_question.append(match_card)
     gui_hooks.reviewer_did_show_answer.append(match_card)
     gui_hooks.state_did_change.append(_on_state)

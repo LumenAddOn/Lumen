@@ -47,12 +47,22 @@ def buddy_name() -> str:
         return "Your assistant"
 
 
+def _picture_on_screen() -> bool:
+    """Lumen's look is on with a picture behind your decks: the only time Focus has anything to frost (with Anki's own
+    look, Anki's screens show no picture)."""
+    try:
+        from . import background
+        from .util import look_on
+
+        return look_on() and background.active() is not None
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def _soft() -> str:
     """The frost only shows with a picture, so only then does the tip mention it."""
     try:
-        from . import background
-
-        return ", and the picture behind your decks goes soft" if background.active() else ""
+        return ", and the picture behind your decks goes soft" if _picture_on_screen() else ""
     except Exception:  # noqa: BLE001
         return ""
 
@@ -119,8 +129,9 @@ def _push(value: bool) -> None:
         try:   # the frosted picture, if it isn't made yet (once per picture: background.py)
             from . import background
 
-            pic = background.active() is not None
-            background.frost_now()
+            pic = _picture_on_screen()
+            if pic:
+                background.frost_now()
         except Exception:  # noqa: BLE001  (the pages blur live instead)
             pass
     _prep["n"] += 1
@@ -200,12 +211,7 @@ def _veil_views() -> list:
 def _veil_ok() -> bool:
     if getattr(mw, "state", "") not in ("deckBrowser", "overview"):
         return False
-    try:
-        from . import background
-
-        if background.active() is None:   # (no picture: nothing frosts)
-            return False
-    except Exception:  # noqa: BLE001
+    if not _picture_on_screen():   # (no picture, or Anki's own look: nothing frosts, and the page doesn't change)
         return False
     views = _veil_views()
     try:

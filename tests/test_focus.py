@@ -206,9 +206,16 @@ pkg.__path__ = []
 sys.modules["lumen"] = pkg
 CONF = {"restyle_ui": True, "mascot_enabled": True, "moments": True, "daily_goal": 0, "buddy_talk_every": 1,
         "buddy_personality": "lively", "celebrate_on_finish": True}
+def _look(c=None):   # (util.look: Lumen's look, Anki's own look with Lumen's tools, or Anki's own look only)
+    c = CONF if c is None else c
+    return "lumen" if c.get("restyle_ui", True) else ("tools" if c.get("lumen_tools") is True else "anki")
+
+
 sys.modules["lumen.util"] = types.SimpleNamespace(conf=lambda: dict(CONF), conf_get=lambda k, d=None: CONF.get(k, d),
                                                   set_conf=lambda **k: CONF.update(k), script_json=json.dumps,
-                                                  WEB="/_addons/lumen/web", strip=lambda s, n=0: s)
+                                                  WEB="/_addons/lumen/web", strip=lambda s, n=0: s, look=_look,
+                                                  look_on=lambda: _look() == "lumen", tools_on=lambda: _look() != "anki",
+                                                  key_label=lambda k: k)
 MASCOT = []   # theme.mascot calls: (kind, line, talk)
 EXTRA_VIEWS = [Web(), Web()]   # (Profile, Pip's window...)
 sys.modules["lumen.theme"] = types.SimpleNamespace(
@@ -574,7 +581,45 @@ CONF["restyle_ui"] = False
 tray = []
 tb.on_left_tray(tray, None)
 check("left tray: nothing without the restyle", tray, [])
+
+# Anki's own look, with Lumen's tools: Explain, Remote and Focus among Anki's own top bar links, in its link style
+CONF["lumen_tools"] = True
+tray = []
+tb.on_left_tray(tray, None)
+check("Anki's own look, with Lumen's tools: the left tray stays Anki's", tray, [])
+links = ["<a decks>", "<a sync>"]
+tb.on_links(links, None)
+check("Anki's own look, with Lumen's tools: Explain, Remote, Focus and the timer after Anki's links",
+      [ln.split('class="')[1].split('"')[0] for ln in links[2:]],
+      ["hitem lumen-tray-btn chat", "hitem lumen-tray-btn remote", "hitem lumen-tray-btn focus", "hitem lumen-tray-btn pomo"])
+check("the timer's link is there but hidden while the timer is off (turning it on doesn't redraw the bar)",
+      ('id="lumen_pomo"' in links[5], 'style="display:none"' in links[5]), (True, True))
+check("Anki's own look, with Lumen's tools: Anki's links stay first, untouched", links[:2], ["<a decks>", "<a sync>"])
+check("the links do what Lumen's buttons do", ("lumen:chat:toggle" in links[2], "lumen:bar:remote:" in links[3], "lumen:bar:focus" in links[4]),
+      (True, True, True))
+check("Remote's dot isn't placed absolutely inside the link (Anki would move the whole link out of its bar)",
+      links[3].index('class="rm-dot"') > links[3].index("<span>Remote</span>"), True)
+check("the links keep their names for screen readers", ('aria-label="Explain"' in links[2], 'aria-label="Remote"' in links[3],
+                                                         'aria-label="Focus"' in links[4]), (True, True, True))
+wct = types.SimpleNamespace(head="", css=[], js=[])
+tb._on_set_content(wct, TopToolbar())
+check("Anki's own look, with Lumen's tools: the bar gets ankibar.css and ankibar.js, not Lumen's look",
+      (wct.css, wct.js, wct.head), (["/_addons/lumen/web/ankibar.css"], ["/_addons/lumen/web/ankibar.js"], ""))
+abj = read("web/ankibar.js")
+check("ankibar.js: lumenCmd waits for Anki's bridge, and the timer's link shows its time and opens its menu",
+      ("window.lumenCmd = window.lumenCmd ||" in abj, "window.lumenPomoChip = function" in abj, "lumen:pomo:menu:" in abj,
+       'lumenCmd("lumen:pomo:ready")' in abj), (True, True, True, True))
+CONF["lumen_tools"] = False
+links = []
+tb.on_links(links, None)
+wct = types.SimpleNamespace(head="", css=[], js=[])
+tb._on_set_content(wct, TopToolbar())
+check("Anki's own look only: nothing added to Anki's bar", (links, wct.css, wct.head), ([], [], ""))
 CONF["restyle_ui"] = True
+links = []
+tb.on_links(links, None)
+check("Lumen's look: Anki's links get nothing (Lumen's own bar has the buttons)", links, [])
+CONF.pop("lumen_tools", None)
 
 # the More menu: Focus as a checkable item that turns it on and off
 tb._open(json.dumps({"l": 0, "r": 30, "y": 40, "w": 800, "kb": False,
@@ -801,6 +846,18 @@ try:
         fn()
     check("...but a view that never answers doesn't hold it up for good (PREP_MS)", len(ons()), 1)
     focus.set_on(False, "bar", toast=False)
+    # Anki's own look: Anki's screens show no picture, so there's nothing to frost or wait for, and the tip doesn't
+    # promise a softer picture
+    CONF["restyle_ui"] = False
+    reset_evals()
+    QTimer.pending.clear()
+    focus.set_on(True, "bar", toast=False)
+    check("Anki's own look: Focus goes on at once (no waiting for a frost), with no picture in its tip",
+          (any("lumenFrostPrep(" in js for js in mw.web.evals), len(ons()), "picture" in focus.state(True)["tip"],
+           "picture" in focus.toast_text(True)), (False, 1, False, False))
+    check("Anki's own look: no picture of the screen held over it", focus._veil_ok(), False)
+    focus.set_on(False, "bar", toast=False)
+    CONF["restyle_ui"] = True
 finally:
     if _bg_saved is not None:
         sys.modules["lumen.background"] = _bg_saved

@@ -93,6 +93,7 @@ From left to right: **Remote** and **Focus**; Anki's **Decks**, **Add**, **Brows
 - **Focus**, right of Remote, turns [Focus](#focus) on or off in one click. The moon fills while it's on.
 - **When the window gets narrow,** the bar makes room step by step: buttons show just their icons, and the least used move into a **More** (⋯) menu. At the narrowest, Remote and Focus move in there too: Remote as *Phone remote* and *Physical remote*, Focus as an item you can tick.
 - **Move it:** drag the bar to the left or right (or right-click it) and it folds into a compact dock of icons; drag it back to the centre to unfold it. The same choice is in Customize → Appearance → **Top bar**.
+- **With Anki's own look, with Lumen's tools** (see [Look](#look)), the top bar is Anki's own, and **Explain**, **Remote** and **Focus** (and **Timer**, while the study timer is on) sit after Anki's **Sync**, in Anki's own style. Focus looks pressed in while it's on, and Timer shows the time left. In a narrow window they show just their icons.
 
 ### The round button: Profile, Customize and Insights
 
@@ -108,9 +109,9 @@ Everything saves as you go. The [Settings reference](#settings-reference) lists 
 *Tools → Lumen* has everything Lumen does, in groups:
 - **Profile & Insights.**
 - **Explain** (Ctrl+Shift+L, ⇧⌘L on a Mac), **Schedule…** (plus *Start cramming* and *End cram* while a cram is on), **Play a study game**, **Party mode…**, **Phone remote…**, **Physical remote…**, and **Pause remotes** (shown while remote buttons or the mouse wheel are on).
-- **Focus mode**, and **Theme** (Misty pines, Follow Anki (light/dark), Glass, Midnight, Sakura, Forest, Fjord, Ember, and Your picture).
-- **Welcome tour**, and **Show me around**.
-- **Connect AI apps…**, **Games after you finish a deck**, **Show your assistant on every screen**, **Use Anki's original deck list**, **Restyle Anki's interface**, and **Restyle the Browse window**.
+- **Focus mode**, **Theme** (Misty pines, Follow Anki (light/dark), Glass, Midnight, Sakura, Forest, Fjord, Ember, and Your picture), and **Look** (Lumen's look, Anki's own look with Lumen's tools, or Anki's own look only; see [Look](#look)).
+- **Welcome tour**, and **Show me around** (they show you around Lumen's home screen, so they need Lumen's look).
+- **Connect AI apps…**, **Games after you finish a deck**, **Show your assistant on every screen**, **Use Anki's original deck list**, and **Restyle the Browse window** (these last two only matter with Lumen's look, so they're greyed out with Anki's own).
 
 The checkmarks always show your current settings, wherever you changed them.
 
@@ -144,6 +145,15 @@ In Add, Stats and Profile, ⌘K / Ctrl+K opens your assistant in a small window 
 - **⚙** opens Anki's deck menu. Everything uses Anki's own actions, so Undo works.
 
 Prefer Anki's original deck page? *Tools → Lumen → Use Anki's original deck list*.
+
+### Look
+
+Like Lumen's tools but not its redesign? *Tools → Lumen → Look* (also Customize → Appearance → **Look**, or type "look" in ⌘K) has three choices:
+- **Lumen's look:** every screen redesigned in your theme. The default.
+- **Anki's own look, with Lumen's tools:** your decks, a deck's page and your cards exactly as Anki draws them, in Anki's own light or dark mode. Everything else stays: ⌘K, your assistant and its chat, **Explain**, **Remote**, **Focus** and the study **Timer** in Anki's top bar, the games when you finish a deck, Schedule, Cram, Party mode and the remotes. Lumen's home screen, study page and progress bar are part of Lumen's look, so they're Anki's own here.
+- **Anki's own look only:** Anki's screens and top bar exactly as Anki has them, with no assistant or ⌘K bar on them. Everything in *Tools → Lumen* still works, Explain is still Ctrl+Shift+L (⇧⌘L on a Mac), and the switches you have on still show up where they belong (the games when you finish a deck, *Show what you pressed*, the remotes while you use them).
+
+Lumen's own windows (Profile, Schedule, the remotes, Party) keep your theme in every look.
 
 ## Studying
 
@@ -689,7 +699,7 @@ A click or key press skips it. Turn it off in Customize → Appearance → **Sta
 
 ### Browse
 
-- **A cleaner window** in the style of macOS Mail and Finder. It's styling only: every menu, shortcut, column and right-click action works as before. Turn it off in *Tools → Lumen → Restyle the Browse window*.
+- **A cleaner window** in the style of macOS Mail and Finder. It's styling only: every menu, shortcut, column and right-click action works as before. Turn it off in *Tools → Lumen → Restyle the Browse window*. It comes with Lumen's look: with Anki's own (see [Look](#look)), Browse is Anki's own too.
 - **Tags, built into the sidebar.** A **Browse | Tags** switch sits at the top of the sidebar; Tags is a navigator made for big tag trees like AnKing's:
   - Click a tag to see its cards, and **›** to open it.
   - Filter to find any tag instantly.
@@ -728,7 +738,7 @@ A click or key press skips it. Turn it off in Customize → Appearance → **Sta
 
 ### Customize
 
-- **Appearance:** theme, Your picture (a photo of your own as the theme), animation speed, startup animation, typed greeting, and the **Top bar** (left, centre or right, and compact in the centre too).
+- **Appearance:** the **Look** (see [Look](#look)), theme, Your picture (a photo of your own as the theme), animation speed, startup animation, typed greeting, and the **Top bar** (left, centre or right, and compact in the centre too).
 - **Home screen:** which cards your home screen shows.
 - **While you study:** progress bar, high-yield badge, **Show what you pressed**, study moments, and games after you finish a deck.
 - **Remote:** opens the Phone remote and Physical remote windows, and shows whether each is on.
@@ -763,7 +773,7 @@ Insights is your full statistics. Themes live in Customize.
 - **Lumen says it needs Anki's standard download:** you have Anki's older Qt5 download. Download and install Anki's standard version from apps.ankiweb.net, and Lumen starts.
 - **Profile → Updates says "Installed from a file":** this copy can't check for updates by itself. Install the newer `lumen.ankiaddon` the same way you installed this one; your settings and keys stay.
 - **Installing 1.1.0 over 1.0.0 fails on Windows:** early copies of 1.0.0 kept the Explain sites' sign-ins inside Lumen's own folder, and Windows keeps those files open while 1.0.0 runs. Quit Anki, then double-click the new `lumen.ankiaddon`: Anki installs it as it opens, before any add-on starts. If double-clicking doesn't open Anki, start Anki while holding **Shift** (add-ons stay off for that session), choose *Tools → Add-ons → Install from file…*, pick the file, then restart Anki normally. From 1.1.0 on, the sign-ins live outside Lumen's folder, so later updates go through while Anki runs.
-- **Something looks off after an Anki update:** *Tools → Lumen → Restyle Anki's interface* turns the reskin off and on.
+- **Something looks off after an Anki update:** *Tools → Lumen → Look → Anki's own look, with Lumen's tools* shows Anki's own screens and keeps ⌘K, your assistant and Explain; *Anki's own look only* leaves them as Anki has them. Choose *Lumen's look* to have it back.
 
 ### Explain
 

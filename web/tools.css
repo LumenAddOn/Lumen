@@ -1,0 +1,70 @@
+/* Anki's own look, with Lumen's tools (Tools > Lumen > Look). Anki's screens stay exactly as Anki draws them; this
+   only gives the tools on them (the Cmd+K bar, your assistant and its chat, the finish games) the colours they're
+   made from, in Anki's own light and dark mode (html.night-mode, which Anki sets and changes live). The same values
+   as Lumen's "Follow Anki" theme (lumen.css). No color-scheme here: Anki's own pages already set it. */
+:root.lumen-tools {
+  --l-bg: #f5f5f7;
+  --l-bg-2: #ffffff;
+  --l-surface: rgba(255, 255, 255, 0.72);
+  --l-surface-solid: #ffffff;
+  --l-surface-hover: rgba(0, 0, 0, 0.04);
+  --l-border: rgba(0, 0, 0, 0.08);
+  --l-text: #1d1d1f;
+  --l-text-2: #6e6e73;
+  --l-text-3: #a1a1a6;
+  --l-accent: #0a84ff;
+  --l-accent-ink: #ffffff;
+  --l-accent-soft: rgba(10, 132, 255, 0.12);
+  --l-new: #0a84ff;
+  --l-learn: #e8590c;
+  --l-review: #248a3d;
+  --l-again: #e5484d;
+  --l-hard: #c27c0e;
+  --l-good: #2f9e44;
+  --l-easy: #0a84ff;
+  --l-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06);
+  --l-shadow-lg: 0 2px 6px rgba(0,0,0,.06), 0 18px 48px rgba(0,0,0,.12);
+  --l-glass-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 1px 2px rgba(0,0,0,.06), 0 10px 30px rgba(0,0,0,.14);
+  --l-glass-shadow-lg: inset 0 1px 0 rgba(255,255,255,.5), 0 2px 8px rgba(0,0,0,.08), 0 30px 80px rgba(0,0,0,.26);
+  --l-radius: 14px;
+  --l-radius-sm: 10px;
+}
+:root.lumen-tools.night-mode {
+  --l-bg: #0f1013;
+  --l-bg-2: #16171b;
+  --l-surface: rgba(30, 31, 36, 0.72);
+  --l-surface-solid: #1c1d22;
+  --l-surface-hover: rgba(255, 255, 255, 0.06);
+  --l-border: rgba(255, 255, 255, 0.09);
+  --l-text: #f2f2f7;
+  --l-text-2: #a1a1aa;
+  --l-text-3: #6b6b74;
+  --l-accent: #4c9dff;
+  --l-accent-ink: #06121f;
+  --l-accent-soft: rgba(76, 157, 255, 0.16);
+  --l-new: #5aa9ff;
+  --l-learn: #ff8a4c;
+  --l-review: #4cc26b;
+  --l-again: #ff6369;
+  --l-hard: #f0b429;
+  --l-good: #4cc26b;
+  --l-easy: #5aa9ff;
+  --l-shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+  --l-shadow-lg: 0 2px 6px rgba(0,0,0,.5), 0 18px 48px rgba(0,0,0,.5);
+  --l-glass-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 1px 2px rgba(0,0,0,.3), 0 12px 32px rgba(0,0,0,.45);
+  --l-glass-shadow-lg: inset 0 1px 0 rgba(255,255,255,.07), 0 2px 8px rgba(0,0,0,.35), 0 32px 90px rgba(0,0,0,.55);
+}
+/* your assistant's speech bubble blurs what's behind it only while it shows (as lumen.css has it): a blur under an
+   invisible bubble was worked out again on every frame of your assistant's idle motion */
+:root.lumen-tools .lumen-pip .pip-bubble:not(.on) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+/* the glass, as lumen.css makes it (bubbles and sheets) */
+:root.lumen-tools {
+  --l-glass: color-mix(in srgb, var(--l-surface-solid) 70%, transparent);
+  --l-glass-thick: color-mix(in srgb, var(--l-surface-solid) 82%, transparent);
+  --l-glass-blur: blur(28px) saturate(180%);
+  --l-glass-blur-thick: blur(40px) saturate(190%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root.lumen-tools { --l-glass: var(--l-surface-solid); --l-glass-thick: var(--l-surface-solid); --l-glass-blur: none; --l-glass-blur-thick: none; }
+}
+@media (prefers-contrast: more) { :root.lumen-tools { --l-glass: var(--l-surface-solid); --l-glass-thick: var(--l-surface-solid); } }

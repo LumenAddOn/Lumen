@@ -48,8 +48,12 @@ def take_session() -> str:
 
 
 def enabled() -> bool:
+    """Your assistant's moments (and the finish celebration): with Lumen's look, and with Anki's own look with Lumen's
+    tools (your assistant is on Anki's screens too)."""
+    from .util import look
+
     c = conf()
-    return bool(c.get("moments", True)) and bool(c.get("restyle_ui", True))
+    return bool(c.get("moments", True)) and look(c) != "anki"
 
 
 def _buddy_on() -> bool:
@@ -65,8 +69,16 @@ def _today() -> int:
 
 
 def _note(title: str, sub: str = "", icon: str = "spark") -> None:
-    """The frosted note at the top of the page."""
+    """The frosted note at the top of the page (with Anki's own look, Anki's own small note: its pages have no
+    frosted notes)."""
     if focus.on():
+        return
+    from .util import look_on
+
+    if not look_on():
+        from aqt.utils import tooltip
+
+        tooltip(title + (f": {sub}" if sub else ""), period=3500)
         return
     mw.web.eval(f"window.lumenMoment && lumenMoment({json.dumps({'title': title, 'sub': sub, 'icon': icon})});")
 

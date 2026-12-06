@@ -59,7 +59,38 @@ from . import ai, brain
 from . import side_geom as G
 from .background import _blur
 from .theme import head_snippet
-from .util import WEB, conf, key_label, set_conf, theme_colors
+from .util import WEB, conf, key_label, set_conf, theme_colors, window_theme
+
+
+def _colors() -> tuple:
+    """The colours of what's beside the bubble: Lumen's theme in Lumen's look, Anki's own light or dark in Anki's
+    own look (util.window_theme)."""
+    return theme_colors(window_theme())
+
+
+def _canvas() -> str:
+    """The colour under the pages: Lumen's theme's background in Lumen's look, Anki's own window colour in Anki's."""
+    from .util import look_on
+
+    if look_on():
+        from .theme import canvas_color
+
+        return canvas_color()
+    try:
+        from aqt import colors
+        from aqt.theme import theme_manager
+
+        return theme_manager.var(colors.CANVAS)
+    except Exception:  # noqa: BLE001
+        return _colors()[0]
+
+
+def _picture():
+    """Lumen's picture behind the pages, or None (none chosen, or Anki's own look, whose screens show none)."""
+    from . import background
+    from .util import look_on
+
+    return background.active() if look_on() else None
 
 SITES = {   # in this order everywhere (Google first: it needs no sign-in); the first is the main site until you pick one
     "google": "https://www.google.com/",
@@ -444,7 +475,7 @@ class _Wait(QWidget):
         if not self.text:
             return
         p = QPainter(self)
-        c = QColor(theme_colors()[1])
+        c = QColor(_colors()[1])
         c.setAlpha(150)
         p.setPen(c)
         p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, self.text)
@@ -588,7 +619,7 @@ class SidePanel(QWidget):
             "",
             css=[f"{WEB}/lumen.css", f"{WEB}/side.css"],
             js=[f"{WEB}/lumen.js", f"{WEB}/side.js"],
-            head=head_snippet("lumen-page lumen-side-header lumen-nobg", None),   # (no picture: it's on glass)
+            head=head_snippet("lumen-page lumen-side-header lumen-nobg", None, theme=window_theme()),   # (no picture: it's on glass)
             context=self,
         )
         self.stack = QStackedWidget(self)
@@ -617,7 +648,7 @@ class SidePanel(QWidget):
 
     def apply_theme(self) -> None:
         """A new theme or picture: the menu, the sites' dark mode, and what the bay and glass show."""
-        bg, fg, accent, border = theme_colors()
+        bg, fg, accent, border = _colors()
         try:
             self.header.page().setBackgroundColor(QColor(0, 0, 0, 0))
         except RuntimeError:
@@ -636,10 +667,8 @@ class SidePanel(QWidget):
     def _theme_view(self, view) -> None:
         """Websites can't take our CSS, so in dark themes ask the browser to
         render them dark (Chromium's auto dark mode; Qt 6.7+)."""
-        from .theme import canvas_color
-
-        bg = theme_colors()[0]
-        view.page().setBackgroundColor(QColor(canvas_color()))   # (the picture's colour until the site paints)
+        bg = _colors()[0]
+        view.page().setBackgroundColor(QColor(_canvas()))   # (the picture's colour until the site paints)
         try:
             from aqt.qt import QWebEngineSettings
 
@@ -701,9 +730,7 @@ class SidePanel(QWidget):
         """What the bay and the glass are made from. (With your picture, the pages' own colour and tint aren't
         painted: a page that changes them, as its picture's edge colour comes and goes with its width, doesn't
         make the glass again.)"""
-        from . import background
-
-        bg = background.active()
+        bg = _picture()
         used = ("bt", "btc", "surf", "border", "text") if bg else None
         tok = {k: sorted((n, x) for n, x in v.items() if used is None or n in used) for k, v in self._tok.items()}
         return (repr(sorted(tok.items())), bg.get("file") if bg else None,
@@ -755,12 +782,12 @@ class SidePanel(QWidget):
         bubble is open: --l-ww), or your picture's slice with its veil, and the bottom bar's hairline. (rough: for
         the glass, which blurs it: your picture straight from its file, not first scaled to the window.)"""
         from . import background
-        from .theme import canvas_color
 
+        canvas = _canvas()
         W = mw.width()
         _top, y_page, y_bot, H = self._bands()
-        p.fillRect(QRectF(x0, y0, w, h), QColor(canvas_color()))
-        bg = background.active()
+        p.fillRect(QRectF(x0, y0, w, h), QColor(canvas))
+        bg = _picture()
         if bg and self._frosted():
             Wf, Hf = W, H
             fr = self._frost(bg, Wf, Hf)
@@ -797,7 +824,7 @@ class SidePanel(QWidget):
                 band = QRectF(x0, max(y0, a), w, min(y0 + h, b) - max(y0, a))
                 if band.height() <= 0:
                     continue
-                p.fillRect(band, _qc(t.get("bg"), canvas_color()))
+                p.fillRect(band, _qc(t.get("bg"), canvas))
                 if not t.get("img"):
                     continue
                 p.save()
@@ -883,14 +910,14 @@ class SidePanel(QWidget):
         return self._glass[1], self._glass[2]
 
     def surface(self) -> QColor:
-        return _qc((self._tok.get("page") or {}).get("surf"), theme_colors()[0])
+        return _qc((self._tok.get("page") or {}).get("surf"), _colors()[0])
 
     def hairline(self) -> QColor:
         if self._prefs["contrast"]:
-            c = _qc((self._tok.get("page") or {}).get("text"), theme_colors()[1])
+            c = _qc((self._tok.get("page") or {}).get("text"), _colors()[1])
             c.setAlphaF(0.45)
             return c
-        return _qc((self._tok.get("page") or {}).get("border"), theme_colors()[3])
+        return _qc((self._tok.get("page") or {}).get("border"), _colors()[3])
 
     def dark(self) -> bool:
         return self.surface().lightness() < 128
@@ -1505,9 +1532,7 @@ class SidePanel(QWidget):
             p.drawImage(bay, img, QRectF((self._bayx - x0) * dpr, 0, bay.width() * dpr, H * dpr))
         except Exception as e:  # noqa: BLE001
             log("classic panel: the page's colours", e)
-            from .theme import canvas_color
-
-            p.fillRect(bay, QColor(canvas_color()))
+            p.fillRect(bay, QColor(_canvas()))
         if not self._open:
             return
         b = self._bub
@@ -1567,7 +1592,7 @@ class SidePanel(QWidget):
                 p.setOpacity(1.0)
                 p.drawImage(rect.topLeft(), self.sprite("body"))
         if self._hover > 0.01 and self._arrived():   # the edge you can drag: a small grabber in the gutter
-            c = _qc((self._tok.get("page") or {}).get("text"), theme_colors()[1])
+            c = _qc((self._tok.get("page") or {}).get("text"), _colors()[1])
             c.setAlphaF((0.28 + (0.22 if self._drag is not None else 0)) * self._hover)
             p.setPen(Qt.PenStyle.NoPen)
             p.setBrush(c)

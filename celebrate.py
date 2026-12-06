@@ -78,10 +78,21 @@ def _on_answer(*_args) -> None:
     _answered += 1
 
 
+def _colours_js() -> str:
+    """On a page without Lumen's look (Anki's own congrats page, or any of Anki's own screens in Anki's own look),
+    the colours the celebration and the games are made from, in Anki's own light and dark mode (web/tools.css), so
+    they aren't light over Anki's dark mode. A page with Lumen's look, or that already has them, keeps its own."""
+    with open(os.path.join(os.path.dirname(__file__), "web", "tools.css"), encoding="utf-8") as f:
+        css = f.read()
+    return ("(function(r,css){if(r.classList.contains('lumen')||document.getElementById('lumen-tools-css'))return;"
+            "var s=document.createElement('style');s.id='lumen-tools-css';s.textContent=css;(document.head||r).appendChild(s);"
+            "r.classList.add('lumen-tools');})(document.documentElement," + json.dumps(css) + ");")
+
+
 def _js() -> str:
     """games.js with web/avatars.js ahead of it: a page without Lumen's assistant (the restyle off, or
     Anki's own congrats page) still gets your assistant in the games; a page that has it keeps its own."""
-    out = []
+    out = [_colours_js()]
     for name in ("avatars.js", "games.js"):
         with open(os.path.join(os.path.dirname(__file__), "web", name), encoding="utf-8") as f:
             out.append(f.read())
@@ -574,7 +585,7 @@ _READY_JS = ("(function(){var h=document.documentElement;"
 def _finale_js() -> str:
     path = os.path.join(os.path.dirname(__file__), "web", "finale.js")
     with open(path, encoding="utf-8") as f:
-        return f.read()
+        return _colours_js() + "\n" + f.read()
 
 
 def _finale(web, games: bool) -> None:

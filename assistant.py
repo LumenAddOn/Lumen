@@ -26,7 +26,7 @@ from aqt.qt import QEvent, QKeySequence, QObject, QShortcut, Qt, QWebEngineScrip
 
 from . import actions as pip_actions
 from . import brain, brainflow, intent, knowledge
-from .util import THEME_LABELS, THEMES, conf, key_label, set_conf, strip
+from .util import LOOK_LABELS, LOOKS, THEME_LABELS, THEMES, TOURS_NEED_LUMEN, conf, key_label, look, lumen_home, set_conf, strip
 
 THEME_NAMES = [t for t in THEMES if t != "custom"]
 
@@ -189,8 +189,8 @@ def _here(origin=None) -> dict:
         except Exception:  # noqa: BLE001
             pass
     folder = ""
-    if mw.state == "deckBrowser" and conf().get("decknav_at") and conf().get("decknav_mode", "folders") == "folders":
-        folder = context._deck_name(conf().get("decknav_at"))
+    if mw.state == "deckBrowser" and lumen_home() and conf().get("decknav_at") and conf().get("decknav_mode", "folders") == "folders":
+        folder = context._deck_name(conf().get("decknav_at"))   # (a folder you're in: only on Lumen's home screen)
     cram = {"supported": False, "active": False}
     try:
         from . import cram as _cram
@@ -207,7 +207,7 @@ def _here(origin=None) -> dict:
     return {"state": mw.state, "deck": col.decks.current()["name"], "card": card, "selected": len(context._selected_cids()),
             "where": where, "add_deck": add_deck, "folder": folder, "focus": focus.on(), "today": today,
             "goal": int(conf().get("daily_goal", 150) or 150), "name": _me()["name"], "cram": cram, "themes": THEME_NAMES,
-            "theme_labels": THEME_LABELS,
+            "theme_labels": THEME_LABELS, "look": look(),
             "mascot": bool(conf().get("mascot_enabled", True))}
 
 
@@ -314,8 +314,17 @@ def actions() -> list[dict]:
               # (the bar matches what you type as one piece: both of the menu's names, as written, and the plain words)
               "k": "show your assistant on every screen, show your assistant only on the decks page, hide my assistant, "
                    "pip mascot buddy"})
-    for t in THEME_NAMES:   # (the names in Tools > Lumen > Theme)
-        a.append({"id": "theme:" + t, "t": f"Theme: {THEME_LABELS[t]}", "k": f"theme appearance colour color {t} {THEME_LABELS[t].lower()}"})
+    now = look()
+    if now == "lumen":   # (themes are Lumen's look: Anki's own screens show none)
+        for t in THEME_NAMES:   # (the names in Tools > Lumen > Theme)
+            a.append({"id": "theme:" + t, "t": f"Theme: {THEME_LABELS[t]}", "k": f"theme appearance colour color {t} {THEME_LABELS[t].lower()}"})
+    else:   # (the tours show you around Lumen's home screen)
+        a = [r for r in a if r["id"] not in ("coach", "onboard")]
+    for k in LOOKS:   # (the names in Tools > Lumen > Look; the one that's on isn't offered)
+        if k != now:
+            a.append({"id": "look:" + k, "t": f"Look: {LOOK_LABELS[k]}",
+                      "k": f"look appearance interface design redesign restyle reskin original normal plain classic stock default "
+                           f"anki lumen tools {LOOK_LABELS[k].lower()}"})
     from . import sidebar
 
     sites = sidebar.chosen_sites()
@@ -392,6 +401,10 @@ def run_action(aid: str) -> None:
     elif aid == "remote_setup":   # the same window, starting Set up: press each button, one at a time
         from . import remote_window
         remote_window.open_window(setup=True)
+    elif aid in ("coach", "onboard") and look() != "lumen":   # (the tours show you around Lumen's home screen)
+        from aqt.utils import tooltip
+
+        tooltip(TOURS_NEED_LUMEN)
     elif aid == "coach":
         from . import coach
 
@@ -422,6 +435,9 @@ def run_action(aid: str) -> None:
     elif aid.startswith("theme:"):
         from . import _pick_theme
         _pick_theme(aid[6:])
+    elif aid.startswith("look:"):   # (Tools > Lumen > Look: every screen of the main window is drawn again in it)
+        from .theme import set_look
+        set_look(aid[5:], source="bar")
 
 
 def _explain(site: str) -> None:
@@ -530,6 +546,7 @@ COMMANDS = """WORDS → TOOL
 - filtered, custom study, cram deck, study only / quiz me on <topic> → create_filtered_deck
 - N new cards (or reviews) a day for a deck → set_daily_limit; daily goal → set_daily_goal; focus, be quiet → set_focus_mode
 - phone remote, controller, party, games, sync, stats, insights, settings, updates or Lumen's version, tour → open_screen
+- Lumen's look or Anki's own look (the redesign on or off) → say it's Tools → Lumen → Look; never set_theme or suspend_cards
 - make cards → add_cards; fix a typo → card_details, then edit_note; undo → undo_pip_changes
 - how many, which cards → find_cards; show them → browse
 - what's due tomorrow or this week? → forecast; today's progress → study_overview; weak spots → weak_spots
@@ -1344,12 +1361,16 @@ class Session:
             aid = SCREENS.get(str(a.get("screen") or ""))
             if not aid:
                 return {"error": f"No screen called {a.get('screen')}"}
+            if aid in ("coach", "onboard") and look() != "lumen":
+                return {"error": TOURS_NEED_LUMEN}
             run_action(aid)
             return {"result": "opened", "id": aid}
         if name == "run_action":   # the ⌘K bar's actions, for requests understood without AI
             aid = str(a.get("id") or "")
             if aid not in _LOCAL_ACTIONS and not aid.startswith("theme:"):
                 return {"error": f"Unknown action {aid}"}
+            if aid in ("coach", "onboard") and look() != "lumen":
+                return {"error": TOURS_NEED_LUMEN}
             if aid == "pip" and a.get("on") is not None and bool(a["on"]) == bool(conf().get("mascot_enabled", True)):
                 return {"result": "already", "id": aid, "on": bool(a["on"])}
             if aid in ("cram_start", "cram_end"):

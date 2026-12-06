@@ -255,6 +255,7 @@ class ProfileWindow(QDialog):
 
             from . import ai, background, brainflow, focus, home, mcp_server, moments, pomodoro, presslight, sidebar, topbar, updater
             from .theme import persona as theme_persona
+            from .util import look
 
             c = conf()
             data = {
@@ -282,6 +283,7 @@ class ProfileWindow(QDialog):
                 "depths": [[k, v[0]] for k, v in DEPTHS.items()],
                 "sources": (c.get("source_rules") or "").strip() or ai.DEFAULT_SOURCE_RULES,
                 "defaultSources": ai.DEFAULT_SOURCE_RULES,
+                "look": look(c),   # Lumen's look, Anki's own look with Lumen's tools, or Anki's own look only (util.LOOKS)
                 "theme": c.get("theme", "system"),
                 "motion": c.get("motion", "relaxed"),
                 "dock": topbar.dock(),
@@ -461,6 +463,10 @@ class ProfileWindow(QDialog):
                 pomodoro.pomo.apply_settings(upd["pomoSettings"])
             if "pomo" in upd:
                 pomodoro.set_enabled(bool(upd["pomo"]))
+            if upd.get("look") in ("lumen", "tools", "anki"):   # last: it saves the look and draws every screen again
+                from .theme import set_look
+
+                set_look(upd["look"], source="profile")   # (the page has shown it already)
         return None
 
     def _connect_changed(self) -> None:

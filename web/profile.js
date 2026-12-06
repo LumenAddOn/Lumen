@@ -53,7 +53,8 @@ function boot() {
     const ex = d.explain || {}, names = { claude: "Claude", chatgpt: "ChatGPT", google: "Google", openevidence: "OpenEvidence" };
     put("explain", (ex.sites || []).map((x) => names[x] + (x === ex.primary && (ex.sites || []).length > 1 ? " (main)" : "")).join(" · ") || "No sites");
     const THEME = { pines: "Misty pines", system: "Follow Anki", glass: "Glass", midnight: "Midnight", sakura: "Sakura", forest: "Forest", fjord: "Fjord", ember: "Ember", custom: "Your picture" };
-    put("look", [THEME[d.theme] || "", { relaxed: "relaxed motion", standard: "standard motion", snappy: "snappy motion" }[d.motion] || ""].filter(Boolean).join(" · "));
+    put("look", [d.look !== "lumen" ? Object.fromEntries(LOOKS)[d.look] : "",   // (the look's short name, outside Lumen's look)
+      THEME[d.theme] || "", { relaxed: "relaxed motion", standard: "standard motion", snappy: "snappy motion" }[d.motion] || ""].filter(Boolean).join(" · "));
     const n = Object.values(d.widgets || {}).filter(Boolean).length;
     put("home", `${n} card${n === 1 ? "" : "s"} shown`);
     put("study", [d.progress ? "progress bar" : "card counts", d.yieldBadge ? "yield shown" : "",
@@ -65,7 +66,7 @@ function boot() {
     const u = d.updates || {};
     put("updates", u.checking ? "Checking…" : u.found ? (u.foundVersion ? `Lumen ${u.foundVersion} is available` : "An update is available") : `Lumen ${u.version || ""}`);
   }
-  let ps = null;
+  let ps = null, K = "Ctrl+K";   // (K: the Cmd+K bar's key, as this keyboard shows it)
   const P = (k, v) => { d.profile[k] = v; save({ profile: { [k]: v } }); hero(); };
 
   // your picture: the emoji you chose, or the first letter of your name
@@ -125,6 +126,19 @@ function boot() {
       <button type="button" class="link" data-focus-off="${back}" aria-label="Turn off Focus">Turn off</button></p></div>`;
   const SW = (id, on, label, note) => `<div class="row"><label for="${id}">${label}${note ? `<small>${note}</small>` : ""}</label><label class="switch"><input id="${id}" type="checkbox" ${on ? "checked" : ""}><span></span></label></div>`;
   const WIDGETS = [["today", "Today's goal"], ["streak", "Streak"], ["retention", "Retention"], ["due", "Due tomorrow"], ["time", "Time today"], ["forecast", "Coming up"], ["heatmap", "Activity heatmap"]];
+  // the look (Tools → Lumen → Look, util.LOOKS): short names that fit the narrowest window, and what each one does
+  const LOOKS = [["lumen", "Lumen's look"], ["tools", "Anki's, with tools"], ["anki", "Anki's only"]];
+  const lookNote = (k) => ({
+    lumen: "Lumen's look: every screen redesigned in your theme.",
+    tools: `Anki's own look, with Lumen's tools: Anki's screens as they are, with ${K}, your assistant and its chat, and Explain, Remote, Focus and the timer in Anki's top bar.`,
+    anki: "Anki's own look only: Anki's screens as Anki has them, with no assistant or bar on them. Everything in Tools → Lumen still works.",
+  }[k] || "");
+  // copy that changes with the look, picked by .wrap's data-look (profile.css .lk-*), so a new look needs no redraw.
+  // BAR: the Cmd+K bar, your assistant and the top bar's buttons are there with Lumen's look and with Anki's own look
+  // with Lumen's tools; Anki's own look only has none of them, so it says where to go instead.
+  const BAR = (bar, none) => `<span class="lk-bar">${bar}</span><span class="lk-none">${none}</span>`;
+  const LUMEN_ONLY = (t) => `<span class="lk-lumen">${t}</span>`;   // only Lumen's look draws this
+  const BACK = (t = "Comes back with Lumen's look.") => `<span class="lk-off">${t}</span>`;   // (shown outside it)
 
   // a drop-down section: a header with a one-line summary; open ones are remembered
   const SEC = (view, id, title, body, lead = "") => `
@@ -171,10 +185,12 @@ function boot() {
   }
 
   function render() {
-    const p = d.profile, K = d.mac ? "⌘K" : "Ctrl+K";
+    const p = d.profile;
+    K = d.mac ? "⌘K" : "Ctrl+K";
     ps = d.pomoSettings;
+    if (!LOOKS.some(([k]) => k === d.look)) d.look = "lumen";
     document.body.innerHTML = `
-    <div class="wrap">
+    <div class="wrap" data-look="${d.look}">
       <section class="me" data-view="profile" aria-label="You">
         <div class="me-top">
           <button type="button" class="me-av" id="me-av" aria-haspopup="dialog" aria-label="Profile picture: choose an emoji"></button>
@@ -204,14 +220,15 @@ ${SEC("profile", "explain", "Explain", `
       </div>`, `<div class="group-lead"><b>Explain</b> opens Google, ChatGPT, Claude or OpenEvidence beside your cards, signed in with your own account (no API key), and writes a question about the card for you.</div>`)}
 ${SEC("profile", "buddy", "Your study assistant", `
       <div class="group">
-        <div class="row stack"><label>How it looks<small>Pick one of ${window.LumenAvatars.list.length} looks. To chat, double-click your assistant or press ${K} anywhere.</small></label>
+        <div class="row stack"><label>How it looks<small>Pick one of ${window.LumenAvatars.list.length} looks. ${BAR(`To chat, double-click your assistant or press ${K} anywhere.`,
+          "To chat, choose one of the other two looks in Tools → Lumen → Look.")}</small></label>
           <div class="av-grid" id="av-grid"></div></div>
         <div class="row stack"><label for="av-name">Name</label>
           <input id="av-name" class="full" type="text" maxlength="24" autocomplete="off" spellcheck="false"></div>
         ${SW("pip", d.pip, "Show your assistant on every screen", "Off: it stays on your decks page only.")}
         <div class="row stack"><label>Personality<small id="persona-n"></small></label><div class="seg" id="persona" role="radiogroup" aria-label="Personality"></div></div>
         ${SW("focus", d.focus, "Focus", `<span class="bn"></span> stays quiet and no games pop up after a deck${d.theme === "pines" || d.theme === "custom"
-          ? ", and the picture behind your decks goes soft" : ""}. Also in the top bar.`)}
+          ? LUMEN_ONLY(", and the picture behind your decks goes soft") : ""}. ${BAR("Also in the top bar.", "Also in Tools → Lumen → Focus mode.")}`)}
         <div class="row stack"><label>Talks while you review<small id="talk-n"></small></label><div class="seg" id="talk" role="radiogroup" aria-label="Talks while you review"></div>
           ${FOCUSED(`<span class="bn"></span> stays quiet`, "talk")}</div>
         ${SW("keepchat", d.keepChat, "Keep the chat open", "When you click elsewhere or change screens. Close it with ✕.")}
@@ -234,33 +251,34 @@ ${SEC("profile", "updates", "Updates", `
       </div>`)}
 ${SEC("customize", "look", "Appearance", `
       <div class="group">
+        <div class="row stack"><label>Look<small id="look-n">${esc(lookNote(d.look))}</small></label><div class="seg" id="look" role="radiogroup" aria-label="Look"></div></div>
         <div class="row stack"><label>Theme</label><div class="swatches" id="sw" role="group" aria-label="Theme"></div>
           <small class="lumen-credit sw-name" id="sw-credit"></small></div>
         <div class="row"><label>Your picture<small>A photo of your own as the theme. Lumen matches its colours and keeps text readable.</small></label>
           <div class="bgctl">${d.bg ? `<span class="bgthumb" style="background-image:url('${esc(d.bg)}')"></span>` : ""}<button class="pill" id="bg-choose">${d.bg ? "Change…" : "Choose image…"}</button>${d.bg ? `<button class="pill" id="bg-remove">Remove</button>` : ""}</div></div>
         <div class="row stack"><label>Animation speed</label><div class="seg" id="motion"></div></div>
-        ${SW("intro", d.intro, "Startup animation", "Your assistant arrives when Anki opens")}
-        ${SW("greet", d.greet, "Typed greeting", "\"Good afternoon, …\" on your home screen")}
+        ${SW("intro", d.intro, "Startup animation", `Your assistant arrives when Anki opens${BACK()}`)}
+        ${SW("greet", d.greet, "Typed greeting", `"Good afternoon, …" on your home screen${BACK()}`)}
       </div>
-      <div class="group-h sub">Top bar</div>
+      <div class="group-h sub lk-h">Top bar${BACK("These come back with Lumen's look.")}</div>
       <div class="group">
         <div class="row stack"><label>Position<small>On the left or right it's the compact dock: just the icons, with Remote, Focus, Timer, Explain and your picture on one capsule. You can also drag the bar there, or right-click it.</small></label><div class="seg" id="dockside" role="group" aria-label="Top bar position"></div></div>
         ${SW("dockc", (d.dock || {}).compact, "Compact in the centre too", "The centre shows just the icons as well, instead of the full bar.")}
       </div>`)}
 ${SEC("customize", "home", "Home screen", `
-      <div class="group"><div class="row stack"><label>Cards on your home screen</label><div class="chips" id="wid"></div></div></div>`)}
+      <div class="group"><div class="row stack"><label>Cards on your home screen<small class="lk-off">These come back with Lumen's look.</small></label><div class="chips" id="wid"></div></div></div>`)}
 ${SEC("customize", "study", "While you study", `
       <div class="group">
-        ${SW("progress", d.progress, "Progress bar instead of card counts", "A small bar at the bottom while you review: blue for new cards, red for learning, green for reviews, grey for done. Point at it to see how many are left.")}
-        ${SW("yield", d.yieldBadge, "Show how high-yield a card is", "From its tags (AnKing's, or your own: high, moderate or low yield, however they're written).")}
+        ${SW("progress", d.progress, "Progress bar instead of card counts", "A small bar at the bottom while you review: blue for new cards, red for learning, green for reviews, grey for done. Point at it to see how many are left." + BACK())}
+        ${SW("yield", d.yieldBadge, "Show how high-yield a card is", "From its tags (AnKing's, or your own: high, moderate or low yield, however they're written)." + BACK())}
         ${SW("pressglow", d.pressGlow, "Show what you pressed", "A small bubble pops up from the button.")}
         ${SW("moments", d.moments, "Study moments", "Goal and milestone notes while you study, and a short celebration with your summary when you finish a deck. With this and games off, nothing pops up when a deck is done.")}
         ${SW("games", d.games, "Games after you finish a deck", "Off: no game pops up when a deck is done. You can still play any time from Games on the home screen.")}
       </div>${FOCUSED("study moments and games after a deck stay quiet", "games")}`)}
-${SEC("customize", "remote", "Remote", `<div class="group rm-links" id="rm-links"></div>`, `<div class="group-lead">Review from your phone, or with a game controller, clicker or Bluetooth remote. Each has a window of its own, also under the Remote button in the top bar.</div>`)}
+${SEC("customize", "remote", "Remote", `<div class="group rm-links" id="rm-links"></div>`, `<div class="group-lead">Review from your phone, or with a game controller, clicker or Bluetooth remote. Each has a window of its own, ${BAR("also under the Remote button in the top bar.", "also in Tools → Lumen.")}</div>`)}
 ${SEC("customize", "timer", "Study timer", `
       <div class="group">
-        ${SW("pomo", d.pomo, "Study timer", "Study in blocks with short breaks, from the top bar")}
+        ${SW("pomo", d.pomo, "Study timer", `Study in blocks with short breaks, ${BAR("from the top bar", "from the top bar in the other two looks (Tools → Lumen → Look)")}`)}
         <div class="pomo-x"${d.pomo ? "" : " hidden"}>
         <div class="row"><label>Study block</label><div class="stepper"><button data-k="work" data-d="-5" aria-label="Shorter">−</button><b class="num" id="v-work"></b><button data-k="work" data-d="5" aria-label="Longer">+</button></div></div>
         <div class="row"><label>Short break</label><div class="stepper"><button data-k="short" data-d="-1" aria-label="Shorter">−</button><b class="num" id="v-short"></b><button data-k="short" data-d="1" aria-label="Longer">+</button></div></div>
@@ -359,6 +377,8 @@ ${SEC("customize", "timer", "Study timer", `
     se.onclick = () => { const open = srow.hidden; srow.hidden = !open; se.setAttribute("aria-expanded", String(open)); se.textContent = open ? "Done" : "Edit"; if (open) sr.focus(); };
     sr.oninput = () => { clearTimeout(srT); srT = setTimeout(() => save({ source_rules: sr.value }), 400); srcSum(); };
     document.getElementById("src-reset").onclick = () => { sr.value = d.defaultSources; save({ source_rules: d.defaultSources }); srcSum(); };
+    // the look: the page follows at once, then theme.set_look draws every screen again in it (profile.py)
+    seg("look", LOOKS, d.look, (v) => { if (v !== d.look) { d.look = v; paintLook(); save({ look: v }); } });
     seg("motion", [["relaxed", "Relaxed"], ["standard", "Standard"], ["snappy", "Snappy"]], d.motion, (v) => { d.motion = v; save({ motion: v }); });
     const pr = document.getElementById("pip_rules");
     let prT = 0;
@@ -662,6 +682,15 @@ ${SEC("customize", "timer", "Study timer", `
     ["msg", "key"].forEach(paintSaid);
   }
 
+  // the look: its choice and note, and the copy that changes with it (.wrap's data-look, profile.css .lk-*)
+  function paintLook() {
+    const w = document.querySelector(".wrap"); if (!w) return;
+    w.dataset.look = d.look;
+    document.querySelectorAll("#look button").forEach((b) => b.classList.toggle("on", b.dataset.k === d.look));
+    const n = document.getElementById("look-n"); if (n) n.textContent = lookNote(d.look);
+    summaries();
+  }
+
   // Focus: the switch and the notes under what it keeps quiet, opening and closing in place
   function paintFocus() {
     const on = !!d.focus, e = document.getElementById("focus");
@@ -705,6 +734,7 @@ ${SEC("customize", "timer", "Study timer", `
     remote(data) { if (d) { d.remote = data; paintRemote(); summaries(); } },
     focus(on) { if (d) { d.focus = !!on; paintFocus(); } },
     games(on) { if (d) { d.games = !!on; const e = document.getElementById("games"); if (e) e.checked = !!on; summaries(); } },
+    look(k) { if (d && LOOKS.some(([x]) => x === k)) { d.look = k; paintLook(); } },   // chosen in Tools → Lumen → Look or the Cmd+K bar (theme.set_look)
     dock(c) {   // changed from the top bar itself
       if (!d || !c) return;
       d.dock = c;

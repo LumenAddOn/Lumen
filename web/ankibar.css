@@ -1,0 +1,40 @@
+/* Anki's own look, with Lumen's tools (Tools > Lumen > Look): Explain, Remote and Focus among Anki's own top bar
+   links (topbar.py on_links). Anki's link style (.hitem) does almost everything, in every state of Anki's bar (light
+   and dark, its glass while you review, hidden while you study); this adds only what Anki's links don't have: Focus
+   on, the phone remote's dot, the chooser open under Remote, a ring for the keyboard, and icons in place of the
+   words when the window is narrow. Only Anki's own colours, so light and dark mode follow Anki live. */
+.toolbar .lumen-tray-btn svg { display: none; width: 1.1em; height: 1.1em; vertical-align: -0.2em; overflow: visible; }
+.toolbar .lumen-tray-btn:focus-visible { outline: 2px solid var(--border-focus); outline-offset: -2px; border-radius: var(--border-radius); }
+
+/* Focus on: the word in Anki's link colour, pressed in like a held button (the moon fills when it shows) */
+.toolbar .lumen-tray-btn.focus.lit { color: var(--fg-link); }
+body.fancy .toolbar .lumen-tray-btn.focus.lit { background: var(--border-subtle); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .12); }
+.toolbar .lumen-tray-btn.focus .fm-fill { opacity: 0; transition: opacity var(--transition) ease; }
+.toolbar .lumen-tray-btn.focus.lit .fm-fill { opacity: 1; }
+
+/* the phone remote is on: a small green dot after the word (inline: Anki moves anything placed absolutely out of
+   its links) */
+.toolbar .lumen-tray-btn.remote .rm-dot { display: none; width: 6px; height: 6px; margin-left: 4px; vertical-align: 0.45em;
+  border-radius: 50%; background: var(--state-review); }
+.toolbar .lumen-tray-btn.remote.live .rm-dot { display: inline-block; }
+/* its chooser is open under it */
+body.fancy .toolbar .lumen-tray-btn.remote.open { background: var(--border-subtle); }
+.toolbar .lumen-tray-btn.remote.open { text-decoration: none; }
+
+@media (prefers-reduced-motion: reduce) { .toolbar .lumen-tray-btn * { transition: none !important; } }
+body.reduce-motion .toolbar .lumen-tray-btn * { transition: none !important; }
+
+/* the study timer: its time in even-width digits (the link doesn't jiggle as it counts down), dimmed while paused */
+.toolbar .lumen-tray-btn.pomo > span { font-variant-numeric: tabular-nums; }
+.toolbar .lumen-tray-btn.pomo.paused { color: var(--fg-subtle); }
+.toolbar .lumen-tray-btn.pomo.run { color: var(--fg-link); }
+
+/* narrow: the phone, the moon and the bulb in place of the words, so Anki's own links keep their room (the timer
+   keeps its time: the stopwatch only while it's idle) */
+@media (max-width: 660px) {
+  .toolbar .lumen-tray-btn > span { display: none; }
+  .toolbar .lumen-tray-btn svg { display: inline-block; }
+  .toolbar .lumen-tray-btn.pomo.run > span, .toolbar .lumen-tray-btn.pomo.paused > span { display: inline; }
+  .toolbar .lumen-tray-btn.pomo.run svg, .toolbar .lumen-tray-btn.pomo.paused svg { display: none; }
+  .toolbar .lumen-tray-btn.remote .rm-dot { margin-left: 1px; vertical-align: 0.7em; }
+}

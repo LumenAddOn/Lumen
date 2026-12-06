@@ -94,6 +94,54 @@ def conf_get(key: str, default=None):
     return _load().get(key, default)
 
 
+# ---- The look: Lumen's look on Anki's screens, Anki's own look with Lumen's tools, or Anki's own look only
+# (Tools > Lumen > Look, Customize > Appearance, Look in the Cmd+K bar). Two settings, not one: restyle_ui keeps its
+# meaning everywhere that asks whether Lumen's look is on, and lumen_tools only counts while it's off. So someone who
+# had turned the restyle off before there was a choice stays on Anki's own look only (lumen_tools ships false).
+LOOKS = ("lumen", "tools", "anki")
+LOOK_LABELS = {
+    "lumen": "Lumen's look",
+    "tools": "Anki's own look, with Lumen's tools",
+    "anki": "Anki's own look only",
+}
+
+
+def look(c: dict | None = None) -> str:
+    """Which look is on: "lumen", "tools" or "anki" (LOOK_LABELS)."""
+    c = _load() if c is None else c
+    if c.get("restyle_ui", True):
+        return "lumen"
+    return "tools" if c.get("lumen_tools", False) is True else "anki"
+
+
+def look_on() -> bool:
+    """Lumen's look is on Anki's screens (its theme, its home screen, its study page)."""
+    return look() == "lumen"
+
+
+def tools_on() -> bool:
+    """Lumen's tools are on Anki's screens: the Cmd+K bar, your assistant and its chat, and Explain, Remote and Focus
+    in the top bar. With Lumen's look, and with Anki's own look with Lumen's tools."""
+    return look() != "anki"
+
+
+def lumen_home(c: dict | None = None) -> bool:
+    """Your decks are Lumen's home screen (Lumen's look, not Anki's original deck list): only then is there a folder
+    you're "in" (decknav_at), and the tours have something to show you around."""
+    c = _load() if c is None else c
+    return look(c) == "lumen" and not c.get("anki_deck_list", False)
+
+
+TOURS_NEED_LUMEN = "The tours show you around Lumen's home screen: Tools → Lumen → Look → Lumen's look first."
+
+
+def look_settings(key: str) -> dict:
+    """What choosing a look saves."""
+    if key == "lumen":
+        return {"restyle_ui": True}
+    return {"restyle_ui": False, "lumen_tools": key == "tools"}
+
+
 def invalidate_conf() -> None:
     global _cfg
     _cfg = None
@@ -264,8 +312,15 @@ _QT_COLORS = {
 }
 
 
-def theme_colors() -> tuple[str, str, str, str]:
-    t = effective_theme()
+def window_theme() -> str:
+    """The theme of what Lumen draws in the main window beside Anki's pages (the Explain bubble): Lumen's theme in
+    Lumen's look, and Follow Anki (Anki's own light or dark) in Anki's own look, where Anki's screens show no theme or
+    picture. (Lumen's own windows, such as Profile, keep Lumen's theme in every look.)"""
+    return effective_theme() if look_on() else "system"
+
+
+def theme_colors(theme: str | None = None) -> tuple[str, str, str, str]:
+    t = theme or effective_theme()
     if t == "custom":
         bg = active_picture()
         base = _QT_COLORS["midnight" if bg.get("dark") else "glass"]

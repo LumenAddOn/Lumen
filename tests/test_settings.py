@@ -66,7 +66,7 @@ class QAction:
     def __init__(self, text="", parent=None, checkable=False):
         self.text, self.checkable, self.checked, self.visible = text, checkable, False, True
         self.triggered, self.toggled = Signal(), Signal()
-        self.blocked, self.shortcut = False, ""
+        self.blocked, self.shortcut, self.enabled = False, "", True
 
     def setChecked(self, on):
         changed = bool(on) != self.checked
@@ -91,6 +91,9 @@ class QAction:
 
     def setToolTip(self, t):
         pass
+
+    def setEnabled(self, on):
+        self.enabled = bool(on)
 
     def trigger(self):
         if self.checkable:
@@ -241,7 +244,11 @@ def stubs():
          picture=lambda: "", get=lambda: {})
     stub("sidebar", shortcut=lambda: CALLS.append("explain"), toggle=lambda: None)
     stub("takebreak", open_auto=lambda: CALLS.append("schedule"))
-    stub("theme", all_webviews=lambda: VIEWS)
+    def set_look(key, source=""):   # (theme.set_look: what choosing a look saves, and that it was asked)
+        CALLS.append(("look", key, source))
+        sys.modules["lumen.util"].set_conf(**sys.modules["lumen.util"].look_settings(key))
+
+    stub("theme", all_webviews=lambda: VIEWS, set_look=set_look)
 
     def focus_menu(menu):
         a = QAction("Focus mode", mw, checkable=True)
@@ -272,10 +279,10 @@ check("Tools > Lumen: groups and order", [label(x) for x in menu.items], [
     "Profile && Insights", "-",
     "Explain", "Schedule…", "Start cramming", "End cram", "Play a study game", "Party mode…", "Phone remote…",
     "Physical remote…", "Pause remotes", "-",
-    "Focus mode", "Theme >", "-",
+    "Focus mode", "Theme >", "Look >", "-",
     "Welcome tour", "Show me around", "-",
     "Connect AI apps…", "Games after you finish a deck", "Show your assistant on every screen", "Use Anki's original deck list",
-    "Restyle Anki's interface", "Restyle the Browse window"])
+    "Restyle the Browse window"])
 item = {label(x): x for x in menu.items if x != "-"}
 check("Explain keeps its key", item["Explain"].shortcut, "Ctrl+Shift+L")
 item["Explain"].trigger()
@@ -287,6 +294,12 @@ themes = {a.text: a for a in tm.items}
 check("Theme: the names (Follow Anki says light/dark; Your picture asks for one)", list(themes),
       ["Misty pines", "Follow Anki (light/dark)", "Glass", "Midnight", "Sakura", "Forest", "Fjord", "Ember", "Your picture…"])
 check("Theme: the current one is checked", [a.text for a in tm.items if a.checked], ["Misty pines"])
+lm = item["Look >"]
+check("Look: the three, by name", [a.text for a in lm.items],
+      ["Lumen's look", "Anki's own look, with Lumen's tools", "Anki's own look only"])
+check("Look: Lumen's look is checked", [a.text for a in lm.items if a.checked], ["Lumen's look"])
+check("Look: Lumen's own switches can be used in Lumen's look",
+      (item["Use Anki's original deck list"].enabled, item["Restyle the Browse window"].enabled), (True, True))
 
 # changed elsewhere (Profile, Cmd+K, a game's "Don't show", the config editor): the menu reads it again as it opens
 writes = mw.addonManager.writes
@@ -297,15 +310,40 @@ PIC["info"] = {"file": "me.jpg"}
 VIEWS[0].evals.clear()
 menu.aboutToShow.emit()
 checks = {k: item[k].checked for k in ("Games after you finish a deck", "Show your assistant on every screen",
-                                       "Use Anki's original deck list", "Restyle Anki's interface", "Restyle the Browse window")}
+                                       "Use Anki's original deck list", "Restyle the Browse window")}
 check("menu opens: every switch matches the settings", checks, {
     "Games after you finish a deck": False, "Show your assistant on every screen": False, "Use Anki's original deck list": True,
-    "Restyle Anki's interface": False, "Restyle the Browse window": False})
+    "Restyle the Browse window": False})
+check("menu opens: the look matches (the restyle off, from before there was a choice: Anki's own look only)",
+      [a.text for a in lm.items if a.checked], ["Anki's own look only"])
+check("menu opens: Lumen's own deck list and Browse switches are greyed out with Anki's own look",
+      (item["Use Anki's original deck list"].enabled, item["Restyle the Browse window"].enabled), (False, False))
 check("menu opens: the theme matches", [a.text for a in tm.items if a.checked], ["Midnight"])
 check("menu opens: Your picture, once you have one, needs no …", tm.items[-1].text, "Your picture")
 check("menu opens: nothing is saved or reloaded by reading", (mw.addonManager.writes, VIEWS[0].evals, "home reload" in CALLS),
       (writes, [], False))
-check("the signals work again after", [item[k].blocked for k in checks], [False] * 5)
+check("the signals work again after", [item[k].blocked for k in checks], [False] * 4)
+# the tours need Lumen's look (they show you around its home screen): outside it, a note says so
+n0 = len(CALLS)
+item["Welcome tour"].trigger()
+item["Show me around"].trigger()
+check("tours outside Lumen's look: no tour", [c for c in CALLS[n0:] if c in ("welcome tour", "show me around")], [])
+check("tours outside Lumen's look: a note says why", TOASTS[-1:], ["The tours show you around Lumen's home screen: Tools → Lumen → Look → Lumen's look first."])
+# choosing a look saves both settings and asks for every screen in it
+lm.items[1].trigger()
+check("Look: Anki's own look, with Lumen's tools saves restyle_ui off and lumen_tools on",
+      (CALLS[-1], util.conf()["restyle_ui"], util.conf()["lumen_tools"]), (("look", "tools", "menu"), False, True))
+lm.aboutToShow.emit()
+check("Look opens: the check follows", [a.text for a in lm.items if a.checked], ["Anki's own look, with Lumen's tools"])
+lm.items[0].trigger()
+check("Look: Lumen's look turns the restyle back on", (CALLS[-1], util.conf()["restyle_ui"]), (("look", "lumen", "menu"), True))
+menu.aboutToShow.emit()
+check("Lumen's look again: its switches can be used", (item["Use Anki's original deck list"].enabled,
+                                                       item["Restyle the Browse window"].enabled), (True, True))
+check("util.look: the three settings", [util.look(c) for c in ({"restyle_ui": True, "lumen_tools": True}, {"restyle_ui": False, "lumen_tools": True},
+                                                                  {"restyle_ui": False}, {})], ["lumen", "tools", "anki", "lumen"])
+mw.addonManager.config.update(restyle_ui=False, lumen_tools=False)
+util.invalidate_conf()
 # the theme submenu alone (a cancelled file chooser left Your picture checked)
 mw.addonManager.config.update(theme="glass")
 util.invalidate_conf()
@@ -351,7 +389,9 @@ check("Pip's button: a name for a screen reader, the same words; both follow a n
 check("util: a name for every theme", list(util.THEME_LABELS), util.THEMES)
 check("util: the names", (util.THEME_LABELS["system"], util.THEME_LABELS["custom"], util.THEME_LABELS["pines"]),
       ("Follow Anki", "Your picture", "Misty pines"))
-check("__init__ takes them from util", ("THEME_LABELS = {" in read("__init__.py"), "from .util import THEME_LABELS," in read("__init__.py")), (False, True))
+check("__init__ takes them from util", ("THEME_LABELS = {" in read("__init__.py"),
+                                     any(ln.startswith("from .util import ") and " THEME_LABELS," in ln for ln in read("__init__.py").splitlines())),
+      (False, True))
 asrc = read("assistant.py")
 check("Cmd+K: Theme: <the menu's name>", 'f"Theme: {THEME_LABELS[t]}"' in asrc, True)
 

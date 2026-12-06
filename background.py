@@ -363,10 +363,19 @@ def apply_live(theme: str | None = None) -> None:
     others = [v for v in all_webviews() if id(v) not in seen]
     views += [(None, v) for v in others]   # (not part of the main window: each covers itself)
     css = re.sub(r"^<style[^>]*>|</style>$", "", tokens_css(bg)) if bg else ""
+    from .util import look_on
+
+    plain = not look_on()   # (Anki's own look: Explain's header follows Anki's light or dark, with no picture)
     for name, view in views:
         if view is None:
             continue
         spec = None
+        if plain and name == "SideDock":
+            try:
+                view.eval("window.lumenApplyBg ? lumenApplyBg(null, 'system') : window.lumenSetTheme && lumenSetTheme('system');")
+            except RuntimeError:
+                pass
+            continue
         if bg:
             data = {"url": url(bg), "iw": bg["w"], "ih": bg["h"], "frost": frost_url(bg)}
             if name:

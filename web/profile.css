@@ -422,3 +422,12 @@ html.lumen:not(.lumen-reviewer) #cn.dk button.pill.danger { color: #000; }   /* 
 .row.stack > .fn-w { margin-top: -8px; }
 .focus-note { margin: 0; padding-top: 8px; font-size: 12px; line-height: 1.4; color: var(--l-text-2); }
 .sec-in > .fn-w .focus-note { padding: 8px 14px 2px; }
+
+/* The look (Customize > Appearance > Look): copy for each look sits side by side and .wrap's data-look picks it
+   (profile.js BAR, LUMEN_ONLY, BACK), so a new look changes the words in place. Outside Lumen's look, what only it
+   draws keeps its row, with a quiet "comes back" line under the note. */
+.wrap[data-look="anki"] .lk-bar, .wrap:not([data-look="anki"]) .lk-none,
+.wrap:not([data-look="lumen"]) .lk-lumen, .wrap[data-look="lumen"] .lk-off { display: none; }
+.row label small .lk-off { display: block; margin-top: 2px; }
+.group-h.lk-h { display: flex; align-items: baseline; gap: 10px; }
+.group-h .lk-off { margin-left: auto; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--l-text-3); }

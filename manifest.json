@@ -2,6 +2,6 @@
   "package": "lumen",
   "name": "Lumen: AI and an all-in-one makeover for Anki",
   "min_point_version": 231001,
-  "human_version": "1.1.0",
+  "human_version": "1.1.1",
   "homepage": "https://lumen-site.lucksiri9.workers.dev"
 }

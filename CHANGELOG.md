@@ -1,6 +1,6 @@
 # What's new
 
-## Unreleased
+## 1.1.1
 
 - **Anki's own look, with Lumen's tools.** *Tools → Lumen → Look* (also in Customize → Appearance, and "look" in ⌘K) has three choices: **Lumen's look**; **Anki's own look, with Lumen's tools**, which shows your decks, a deck's page and your cards exactly as Anki draws them and keeps ⌘K, your assistant and its chat, the finish games, and **Explain**, **Remote**, **Focus** and the study **Timer** in Anki's own top bar; or **Anki's own look only**. If you had turned off *Restyle Anki's interface*, you're on Anki's own look only, as before.
 - **Explain matches Anki's own look.** With Anki's own look, the Explain bubble and the strip beside it follow Anki's light or dark mode instead of Lumen's theme, and Focus no longer holds the screen still for a moment when there's no picture to soften.

@@ -24,6 +24,9 @@ html.lumen:not(.lumen-reviewer) .rm-acts button.pill:not(.accent) { background: 
 .rm-test { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--l-accent-soft); font-size: 13px; line-height: 1.45; }
 .rm-test p { margin: 0; color: var(--l-text-2); }
 .rm-test .rm-test-r { margin-top: 4px; color: var(--l-text); min-height: 1.45em; }
+/* the Game controller row: a command to copy (Anki from Flathub) */
+#rm-pad-n code { font: 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 1px 5px; border-radius: 5px;
+  background: color-mix(in srgb, var(--l-text) 7%, transparent); color: var(--l-text); user-select: all; -webkit-user-select: all; overflow-wrap: anywhere; }
 
 /* More */
 html.lumen:not(.lumen-reviewer) button.rm-more-h { all: unset; display: flex; align-items: center; gap: 8px; margin: 14px 4px 0; font-size: 13px; font-weight: 600;

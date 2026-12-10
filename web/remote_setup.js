@@ -2,6 +2,8 @@
    lumenRemoteSetup.mount(el, data, {onChange}) fills <div id="rm"></div>; data is remote_input.view().
    It talks to remote_input.py with "lumen:remote:*" messages (pycmd with a reply), and Python calls
    lumenRemoteSetup.heard(...) / .tested(...) / .update(...) back while the sheet listens.
+   Controllers are read with web/padread.js, the same reader as the main window's web/remote.js, so a button taught
+   here is the button pressed there. The Game controller row says which controller this window can see.
    Every change saves at once. "Set up…" (on the Remote buttons row, or lumenRemoteSetup.guide()) walks through the
    main buttons one at a time: press one for each, or skip it. Sheets grow from the button that opened them and go back into it,
    on a critically damped spring that can be reversed mid-way; with reduced motion they cross-fade. */
@@ -50,7 +52,9 @@
   /* ---------------- the section ----------------
      Two kinds of remote, one row each: a game controller (a switch: it works as it is) and a Bluetooth remote
      (Set up…: press each button once). Above them the one switch for all of it; below, the buttons you set. */
-  const PAD_SHORT = ["A", "B", "X", "Y", "LB", "RB", "LT", "RT", "Select", "Start", "L3", "R3", "Up", "Down", "Left", "Right", "Home"];
+  // by where they sit (a Nintendo-style pad, like most 8BitDo, has B at the bottom and A on the right)
+  const PAD_SHORT = ["bottom button", "right button", "left button", "top button", "left bumper", "right bumper", "left trigger", "right trigger",
+    "Select", "Start", "left stick press", "right stick press", "D-pad up", "D-pad down", "D-pad left", "D-pad right", "Home"];
   const MAIN = ["next", "good", "again", "hard", "easy", "undo"];
   const keyRows = () => (d.bindings || []).map((b, i) => [b, i]).filter(([b]) => b.input.kind !== "pad");
   const padOn = () => !!(d.enabled && d.gamepad && !d.contanki);
@@ -79,6 +83,7 @@
           ${SW("rm-wheel", d.wheel, "Answer with the mouse wheel", "For scroll rings. Scrolls first; at the bottom of the card, one more step down shows the answer or answers Good.")}
           ${SW("rm-fg", d.finale_games, "Games after a remote finishes a deck", "Off: when a remote answers the last card, it goes back to your decks instead of opening a game.")}
           ${SW("rm-pg", true, "Show what you pressed", "A small bubble pops up from the button.")}
+          <div class="row" id="rm-padreset-r"><label>Controller buttons<small>Back to the usual ones: bottom button Next, right button Again, left button Hard, top button Easy, left bumper Undo.</small></label><button type="button" class="pill" id="rm-padreset">Reset</button></div>
           <div class="row"><label>Credits<small>Ideas from Contanki, Review Hotmouse, AnJoy and Ankimote.</small></label><button type="button" class="pill" id="rm-credits">Open</button></div>
         </div>
         <div class="rm-others" id="rm-others"></div>
@@ -94,16 +99,77 @@
     $("#rm-setup").onclick = (e) => openGuide(e.currentTarget);
     $("#rm-test").onclick = () => (testing ? stopTest() : startTest());
     $("#rm-credits").onclick = () => cmd("lumen:remote:credits");
+    // (the note sits in the switch's label: copying the Flathub command mustn't flip the switch)
+    $("#rm-pad-n").addEventListener("click", (e) => { if (e.target.closest("code")) e.preventDefault(); });
+    $("#rm-padreset").onclick = (e) => {
+      const b = e.currentTarget; b.disabled = true;
+      cmd("lumen:remote:padreset", (v) => { if (v) apply(v); b.disabled = false; b.textContent = "Done"; setTimeout(() => { b.textContent = "Reset"; }, 1600); });
+    };
     $("#rm-more").onclick = (e) => { moreOpen = !moreOpen; e.currentTarget.setAttribute("aria-expanded", String(moreOpen)); paint(); };
     paint();
     if (wantGuide) { wantGuide = false; openGuide($("#rm-setup")); }
   }
 
-  // "A Next, B Again, X Hard, Y Easy, LB Undo": the controller's main buttons, from your settings
-  function padLine() {
-    const pads = (d.bindings || []).filter((b) => b.input.kind === "pad" && MAIN.includes(b.action));
+  // "Bottom button Next, right button Again, left button Hard, top button Easy, left bumper Undo": from your settings
+  // (own: a controller Lumen doesn't know, whose buttons are its own numbers, 32 and up)
+  function padLine(own) {
+    const pads = (d.bindings || []).filter((b) => b.input.kind === "pad" && MAIN.includes(b.action) && (!own || +b.input.code >= 32));
     pads.sort((a, b) => MAIN.indexOf(a.action) - MAIN.indexOf(b.action));
-    return pads.slice(0, 5).map((b) => `${PAD_SHORT[+b.input.code] || b.input.label} ${label(b.action)}`).join(", ");
+    const s = pads.slice(0, 5).map((b) => `${PAD_SHORT[+b.input.code] || b.input.label} ${label(b.action)}`).join(", ");
+    return s ? s[0].toUpperCase() + s.slice(1) : "";
+  }
+
+  /* ---------------- which controller this window can see ----------------
+     Anki's browser shows a controller to a page only after a button is pressed while that page is open, so until
+     then the row asks for one press. A controller in keyboard mode (an 8BitDo's letters G, H, I, J...) isn't a
+     controller at all: when this window gets one of those letters and no controller, the row says so. */
+  let seen = null, seenKey = "", watch = 0, kbLetter = "", migrating = false;
+  const PR = () => window.lumenPadRead;
+  function firstPad() {
+    for (const p of (hasPads && navigator.getGamepads()) || []) if (p && p.connected !== false) return p;
+    return null;
+  }
+  function look() {
+    if (!el || !PR()) return;
+    const p = firstPad(), s = p ? PR().about(p) : null, k = s ? s.name + "|" + s.layout : "";
+    if (p && d && d.padOld && !migrating) {   // buttons taught before 1.1.2: onto the same buttons, before anything is learned
+      migrating = true;
+      cmd("lumen:remote:padmigrate:" + JSON.stringify({ layout: s.layout, codes: PR().codes(p) }), (v) => { if (v) apply(v); });
+    }
+    if (k === seenKey) return;
+    seen = s; seenKey = k;
+    if (s) kbLetter = "";
+    paint();
+  }
+  function watchPads(on) {
+    clearInterval(watch); watch = 0;
+    if (on && hasPads) { watch = setInterval(look, 300); look(); }
+  }
+  addEventListener("gamepadconnected", look);
+  const KB_LETTERS = "CDEFGHIJKMNO";   // an 8BitDo in keyboard mode: D-pad C D E F, A G, X H, Y I, B J, L K, R M, Select N, Start O
+  const KB_WHAT = "it's in keyboard mode, where Anki can't see it as a controller. " +
+    "Put it in a controller mode instead, such as X-input, D-input (Android on some) or Switch; its manual shows how. Or teach Lumen its letters with Set up.";
+  const kbNote = (k) => `Your controller sent the letter ${k}, so ${KB_WHAT}`;
+  document.addEventListener("keydown", (e) => {
+    if (!el || sheet || testing || seen || !hasPads || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    const k = /^Key([A-Z])$/.exec(e.code || "");
+    if (k && KB_LETTERS.includes(k[1]) && kbLetter !== k[1]) { kbLetter = k[1]; paint(); }
+  });
+  function padNote() {
+    if (d.contanki) return esc("Contanki is installed and handles controllers, so Lumen leaves them to it.");
+    if (kbLetter && !seen) return esc(kbNote(kbLetter));
+    if (!padOn()) return esc("Xbox, PlayStation, Switch Pro or 8BitDo. Works as it is, no setup.");
+    const line = padLine();
+    if (!seen) {
+      const flat = d.flatpak ? ` Anki from Flathub can't see controllers until you allow it once: run <code>flatpak override --user --device=all net.ankiweb.Anki</code> and restart Anki.` : "";
+      return esc(`Press any button on your controller so Anki can see it.${line ? ` Then: ${line}.` : ""}`) + flat;
+    }
+    if (seen.layout === "own") {
+      const own = padLine(true);
+      return esc(own ? `${seen.name} is connected. ${own}.`
+        : `${seen.name} is connected, but Lumen doesn't know where its buttons are. Teach it the ones you want with Set up below.`);
+    }
+    return esc(`${seen.name} is connected.${line ? ` ${line}.` : " Works as it is."}`);
   }
 
   function paint() {
@@ -118,8 +184,8 @@
     pr.hidden = !hasPads;
     $("#rm-padsw").checked = pad;
     $("#rm-padsw").disabled = !!d.contanki;
-    $("#rm-pad-n").textContent = d.contanki ? "Contanki is installed and handles controllers, so Lumen leaves them to it."
-      : pad && padLine() ? `Works as it is: ${padLine()}.` : "Xbox, PlayStation or 8BitDo. Works as it is, no setup.";
+    $("#rm-pad-n").innerHTML = padNote();
+    $("#rm-padreset-r").hidden = !hasPads || !!d.contanki;
     // bluetooth remote
     $("#rm-setup").classList.toggle("accent", !nk);
     // your buttons
@@ -153,19 +219,27 @@
       { duration: 220, easing: "cubic-bezier(.2,.8,.2,1)" }).onfinish = () => saveBindings(bl);
   }
 
-  /* ---------------- the sheet: pick an action, learn a button, confirm ---------------- */
+  /* ---------------- the sheet: pick an action, learn a button, confirm ----------------
+     While it listens, the controller is read every 30 ms with web/padread.js (buttons, D-pad, hat switch and stick).
+     A button already down when listening starts (the one just taught, still held) waits until it comes up. */
   let pads = 0, padPrev = {}, listenTimer = 0;
   function padPoll(on) {
     clearInterval(pads); pads = 0; padPrev = {};
-    if (!on || !hasPads) return;
-    pads = setInterval(() => {
+    if (!on || !hasPads || !PR() || d.contanki) return;
+    let first = true;
+    const tick = () => {
+      look();   // (first: buttons taught before 1.1.2 move before a new one is learned)
+      const now = {};
       for (const p of navigator.getGamepads() || []) {
-        if (!p) continue;
-        const was = padPrev[p.index] || {}, now = {};
-        (p.buttons || []).forEach((b, i) => { if (b && (b.pressed || b.value > 0.5)) { now[i] = 1; if (!was[i]) cmd("lumen:remote:learnpad:" + i); } });
-        padPrev[p.index] = now;
+        if (!p || p.connected === false) continue;
+        const cur = PR().pressed(p), was = padPrev[p.index];
+        if (!first) cur.forEach((i) => { if (!was || !was.has(i)) cmd("lumen:remote:learnpad:" + i); });
+        now[p.index] = cur;
       }
-    }, 50);
+      padPrev = now; first = false;
+    };
+    tick();
+    pads = setInterval(tick, 30);
   }
 
   function openSheet(trigger, st) {
@@ -348,7 +422,7 @@
       const old = d.bindings[st.index], at = bl.indexOf(old);
       if (at >= 0) bl[at] = nb; else bl.push(nb);
     } else bl.push(nb);
-    saveBindings(bl);
+    saveBindings(bl, clean.kind === "pad" && !d.contanki && hasPads && !d.gamepad ? { gamepad: true } : null);
     const ease = { again: 1, hard: 2, good: 3, easy: 4 }[st.action];
     const plain = clean.kind === "key" && /^[A-Z0-9]$/.test(clean.code);
     step(Object.assign(st, { step: ease && plain && d.canSetAnswerKey ? "answerkey" : "saved", input: clean }));
@@ -509,8 +583,13 @@
     if (!testing || !t) return;
     bump();
     const r = $("#rm-test-r");
+    const off = t.input.kind === "pad" && !padOn() ? " Game controller is off, so it does nothing for now." : "";
+    if (t.input.kind === "key" && !seen && hasPads && /^[A-Z]$/.test(t.input.code) && KB_LETTERS.includes(t.input.code) && !t.action) {
+      r.innerHTML = bold(`Not assigned: **${t.input.label}**`) + `<br>${esc(`If that was your controller, ${KB_WHAT}`)}`;
+      return;
+    }
     if (t.action) {
-      r.innerHTML = bold(`**${t.input.label}** is **${t.label}**.`);
+      r.innerHTML = bold(`**${t.input.label}** is **${t.label}**.${off}`);
       el.querySelectorAll(`.rm-b`).forEach((row) => { const b = d.bindings[+row.dataset.i]; if (b && b.input.kind === t.input.kind && b.input.code === t.input.code) { row.classList.remove("lit"); void row.offsetWidth; row.classList.add("lit"); } });
     } else r.innerHTML = bold(`Not assigned: **${t.input.label}**`);
   }
@@ -520,6 +599,7 @@
     mount(target, data, o) {
       el = target; opts = o || {};
       if (data) { d = data; render(); } else cmd("lumen:remote:view", (v) => { d = v; render(); });
+      watchPads(true);
     },
     update(data) { if (!el || !data) return; d = data; paint(); },
     guide() { openGuide(); },   // remote_window.open_window(setup=True): Cmd+K's "Set up remote buttons"

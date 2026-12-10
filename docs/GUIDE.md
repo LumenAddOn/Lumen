@@ -584,7 +584,13 @@ Your first button turns **Remote buttons** on. If your remote sends Space and An
 
 #### Game controllers
 
-Turn on **Game controller** (Xbox, PlayStation, or 8BitDo in controller mode); this also turns on Remote buttons. It works as it is: A Next, B Again, X Hard, Y Easy, LB Undo, RB Replay audio, Start Pause audio, D-pad up and down to scroll, Select to go back. Press any button once so Anki notices the controller. The switch is greyed out while the Contanki add-on is installed.
+Turn on **Game controller** (Xbox, PlayStation, Switch Pro, or 8BitDo in X-input, D-input or Switch mode); this also turns on Remote buttons. It works as it is, by where each button sits rather than its letter: the bottom button is Next, right Again, left Hard, top Easy, left bumper Undo, right bumper Replay audio, Start Pause audio, D-pad up and down scroll, and Select goes back. (On a Nintendo-style pad, like most 8BitDo, the bottom button is labelled B; on an Xbox-style pad it's A.) Press any button once so Anki notices the controller; the Physical remote window then shows its name. The switch is greyed out while the Contanki add-on is installed.
+
+- **8BitDo in keyboard mode** sends letters instead (G, H, I, J and so on), so Anki doesn't see a controller. Put it in a controller mode instead, such as X-input, D-input (Android on some) or Switch (its manual shows how), or teach Lumen its letters with **Set up…**. The Physical remote window tells you when it gets one of those letters.
+- **A controller Lumen doesn't know** shows as connected but works only after you teach it: press **Set up…** and press its buttons. Its D-pad works as it is.
+- **Anki from Flathub (Linux)** can't see controllers until you allow it once: `flatpak override --user --device=all net.ankiweb.Anki`, then restart Anki.
+- **More → Controller buttons → Reset** puts the usual buttons back if you changed them.
+- **Buttons you taught before 1.1.2** move onto the same physical buttons by themselves the first time Lumen sees your controller, so they keep working.
 
 #### More
 

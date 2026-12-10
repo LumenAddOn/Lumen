@@ -3,10 +3,14 @@
      buttons that are typing keys switch off and the key reaches the field.
    - Back: window.__lumenRemoteBack() leaves a field, or closes the bar or chat, or presses Escape.
    - The mouse wheel: tells Lumen when the card is scrolled to its top or bottom ("lumen:remote:edge:1:0").
-   - Game controllers (Gamepad API): polls every 50 ms, only while this window is visible and focused;
-     a button going down sends "lumen:remote:pad:<index>" (standard mapping). A stick pushed past 0.6
-     counts as the D-pad. For 0.3 s after the window gets focus back nothing is sent, so a button held
-     while you were elsewhere doesn't count.
+   - Game controllers (Gamepad API): polls every 30 ms while this page is visible and a controller is there (every
+     200 ms while none is); a button going down sends "lumen:remote:pad:<n>", where n comes from web/padread.js
+     (standard positions, whatever the controller's mode). It doesn't wait for this page to have the keyboard:
+     a click in Anki's top or bottom bar takes it, and the controller should still work. remote_input.py drops
+     presses while another window is in front. Buttons already down when polling starts (one held while the
+     next screen loads) don't count until they come up and go down again. The first controller seen while
+     opt.padOld is on (buttons taught before 1.1.2, in the browser's raw numbers) sends
+     "lumen:remote:padmigrate:{layout, codes}" first, so remote_input.py can move them onto the same buttons.
    window.__lumenRemoteSet({on, typing, pad, scroll}) turns each part on or off. */
 (function () {
   if (window.__lumenRemoteSet) return;
@@ -72,50 +76,56 @@
   }
 
   /* ---------------- game controllers ---------------- */
-  const AXIS = 0.6;
-  // the buttons down on one pad right now, sticks past AXIS counted as the D-pad (12 up, 13 down, 14 left, 15 right)
-  function pressed(pad) {
-    const out = new Set();
-    (pad.buttons || []).forEach((b, i) => { if (b && (b.pressed || (typeof b.value === "number" && b.value > 0.5))) out.add(i); });
-    const ax = pad.axes || [];
-    if (ax.length >= 2) {
-      if (ax[1] < -AXIS) out.add(12); else if (ax[1] > AXIS) out.add(13);
-      if (ax[0] < -AXIS) out.add(14); else if (ax[0] > AXIS) out.add(15);
-    }
+  const read = (pad) => {
+    if (window.lumenPadRead) return window.lumenPadRead.pressed(pad);
+    const out = new Set();   // (web/padread.js missing: the standard layout's buttons)
+    (pad.buttons || []).forEach((b, i) => { if (b && (b.pressed || b.value > 0.5)) out.add(i); });
     return out;
-  }
-  let prev = {}, timer = 0, quietUntil = 0;
+  };
+  let prev = {}, timer = 0, seed = false, migrated = false;
   function poll() {
-    if (!opt.pad || document.visibilityState !== "visible" || !document.hasFocus()) return stopPads();
+    timer = 0;
+    if (!opt.pad || document.visibilityState !== "visible") return stopPads();
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-    const now = performance.now();
+    const now = {};
+    let any = false;
     for (const pad of pads || []) {
       if (!pad || pad.connected === false) continue;
-      const cur = pressed(pad), was = prev[pad.index] || new Set();
-      if (now >= quietUntil) cur.forEach((i) => { if (!was.has(i)) send("lumen:remote:pad:" + i); });
-      prev[pad.index] = cur;
+      any = true;
+      if (opt.padOld && !migrated && window.lumenPadRead) {
+        migrated = true;
+        send("lumen:remote:padmigrate:" + JSON.stringify({ layout: window.lumenPadRead.about(pad).layout, codes: window.lumenPadRead.codes(pad) }));
+      }
+      const cur = read(pad), was = prev[pad.index];
+      // (a controller that turns up later sends what's down: its first press is what wakes it in Chromium)
+      if (!seed) cur.forEach((i) => { if (!was || !was.has(i)) send("lumen:remote:pad:" + i); });
+      now[pad.index] = cur;
     }
+    prev = now; seed = false;
+    clearTimeout(timer);   // (a gamepadconnected handler run inside getGamepads() may have started one already)
+    timer = setTimeout(poll, any ? 30 : 200);
   }
-  function startPads(wake) {
-    if (!opt.pad || !navigator.getGamepads || timer) return;
-    if (document.visibilityState !== "visible" || !document.hasFocus()) return;
-    if (wake) quietUntil = performance.now() + 300;
-    timer = setInterval(poll, 50);
+  function startPads() {
+    if (!opt.pad || !navigator.getGamepads || timer || document.visibilityState !== "visible") return;
+    seed = true;
+    poll();
   }
-  function stopPads() { if (timer) clearInterval(timer); timer = 0; prev = {}; }
-  addEventListener("focus", () => startPads(true));
-  addEventListener("blur", stopPads);
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") startPads(true); else stopPads(); });
-  addEventListener("gamepadconnected", () => startPads(false));
+  function stopPads() { if (timer) clearTimeout(timer); timer = 0; prev = {}; }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") startPads(); else stopPads(); });
+  addEventListener("gamepadconnected", () => {   // look at once: the press that woke it may be short
+    if (!opt.pad || !navigator.getGamepads || document.visibilityState !== "visible") return;
+    if (timer) clearTimeout(timer);
+    poll();
+  });
   window.__lumenRemotePoll = poll;   // (tests)
-  window.__lumenRemotePressed = pressed;
+  window.__lumenRemotePressed = read;
 
   window.__lumenRemoteSet = function (o) {
     Object.assign(opt, o || {});
     window.__lumenRemoteOn = !!opt.on;   // the chat's "give the keyboard back" timer reads it (assistant.js)
     typing = null; report();
     if (opt.scroll) { hookEdges(); edges(true); }
-    if (opt.pad) startPads(true); else stopPads();
+    if (opt.pad) startPads(); else stopPads();
   };
   window.__lumenRemoteSet(window.__lumenRemote || {});
 })();

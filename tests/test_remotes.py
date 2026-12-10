@@ -44,7 +44,7 @@ class GuiHooks:
     def __init__(self):
         for n in ("state_shortcuts_will_change", "webview_will_set_content", "webview_did_receive_js_message",
                   "reviewer_did_show_question", "reviewer_did_show_answer", "state_did_change", "profile_will_close",
-                  "main_window_did_init"):
+                  "main_window_did_init", "webview_did_inject_style_into_page"):
             setattr(self, n, Hooks())
 
 
@@ -193,9 +193,10 @@ class QAction:
     pass
 
 
+ACTIVE = {"w": None}   # QApplication.activeWindow()
 sys.modules["aqt.qt"] = types.SimpleNamespace(QKeySequence=QKeySequence, QTimer=QTimer, QShortcut=QShortcut,
                                               QAction=QAction, QApplication=types.SimpleNamespace(
-                                                  activeModalWidget=lambda: None, activeWindow=lambda: None,
+                                                  activeModalWidget=lambda: None, activeWindow=lambda: ACTIVE["w"],
                                                   focusWidget=lambda: None))
 sys.modules["aqt.utils"] = types.SimpleNamespace(tooltip=lambda *a, **k: log.append(("tooltip",) + a))
 pkg = types.ModuleType("lumen")
@@ -248,7 +249,13 @@ check("modifiers count", rk.normalize("Ctrl+E") != rk.normalize("E"), True)
 for code, lab in [("PgDown", "Page Down"), ("Right", "Right arrow"), ("Return", "Enter"), ("Num+1", "Keypad 1"),
                   ("Shift+V", "Shift+V"), ("Media Next", "Next track"), ("Volume Up", "Volume Up"), ("F13", "F13")]:
     check(f"label {code}", rk.label(code), lab)
-check("pad label", rk.input_label({"kind": "pad", "code": "0"}), "Bottom button (A / Cross)")
+check("pad label", rk.input_label({"kind": "pad", "code": "0"}), "Bottom button")
+check("pad labels say where, not a letter", [rk.input_label({"kind": "pad", "code": str(i)}) for i in range(4)],
+      ["Bottom button", "Right button", "Left button", "Top button"])
+check("pad 17", rk.input_label({"kind": "pad", "code": "17"}), "Controller button 17")
+check("pad 32 is a controller's own first button", rk.input_label({"kind": "pad", "code": "32"}), "Button 1")
+check("pad 63 kept", rk.valid_input({"kind": "pad", "code": "63"}), {"kind": "pad", "code": "63", "label": "Button 32"})
+check("pad 64 dropped", rk.valid_input({"kind": "pad", "code": "64"}), None)
 check("pad label 12", rk.input_label({"kind": "pad", "code": "12"}), "D-pad up")
 check("pad label unknown", rk.input_label({"kind": "pad", "code": "30"}), "Controller button 30")
 check("mouse label", rk.input_label({"kind": "mouse", "code": "back"}), "Mouse back")
@@ -356,6 +363,48 @@ check("unknown preset", rk.preset_bindings("nope"), [])
 
 # ================================================================ config
 check("defaults", rk.validate(None), rk.DEFAULTS)
+check("pad_v kept", [rk.validate({"pad_v": v})["pad_v"] for v in (0, 2, 3, -1, True, "2", 1.5)], [0, 2, 3, 0, 0, 0, 0])
+
+# ---- controller buttons saved before 1.1.2 (raw numbers) move once: remote_keys.migrate_pads
+PRO2_CODES = [1, 0, 34, 3, 2, 37, 4, 5, 6, 7, 8, 9, 16, 10, 11] + list(range(47, 64))
+OWN_CODES = list(range(32, 64))
+XPAD_CODES = [0, 1, 2, 3, 4, 5, 8, 9, 16, 10, 11] + list(range(43, 64))
+pads_of = lambda c: [(b["input"]["code"], b["action"]) for b in c["bindings"] if b["input"]["kind"] == "pad"]
+old = rk.validate({"enabled": True, "gamepad": True, "bindings": rk.preset_bindings("gamepad")})
+m = rk.migrate_pads(old, "8bitdo", PRO2_CODES)
+check("migrate: the usual buttons, untouched, take their new meaning (8BitDo D-input)", (pads_of(m), m["pad_v"]), (pads_of(old), 2))
+taught = rk.validate({"enabled": True, "gamepad": True, "bindings": [
+    rk.binding("pad", "1", "next"), rk.binding("pad", "0", "again"), rk.binding("pad", "4", "hard"),
+    rk.binding("pad", "3", "easy"), rk.binding("pad", "6", "undo"), rk.binding("key", "PgDown", "next")]})
+m = rk.migrate_pads(taught, "8bitdo", PRO2_CODES)
+check("migrate: buttons you taught stay on the same physical button (B bottom Next, A right Again, Y left Hard, L1 Undo)",
+      pads_of(m), [("0", "next"), ("1", "again"), ("2", "hard"), ("3", "easy"), ("4", "undo")])
+guide = rk.validate({"bindings": [rk.binding("pad", c, a) for c, a in (("0", "next"), ("1", "again"), ("4", "hard"), ("3", "easy"), ("6", "undo"))]})
+m = rk.migrate_pads(guide, "8bitdo", PRO2_CODES)
+check("migrate: 1.1.1's Set up taught A Next and B Again (same numbers as the preset): A stays Next, B stays Again",
+      pads_of(m), [("1", "next"), ("0", "again"), ("2", "hard"), ("3", "easy"), ("4", "undo")])
+easy_b = rk.validate({"bindings": [b if b["input"]["code"] != "1" else rk.binding("pad", "1", "easy") for b in rk.preset_bindings("gamepad")]})
+m = rk.migrate_pads(easy_b, "8bitdo", PRO2_CODES)
+check("migrate: B taught Easy takes the bottom; the usual Next it pushed off goes back to A, not away",
+      (("0", "easy") in pads_of(m), ("1", "next") in pads_of(m)), (True, True))
+check("migrate: made-up codes from a card's script change nothing", rk.migrate_pads(old, "own", [-1] * 32), old)
+check("migrate: keys untouched", [b["input"]["code"] for b in rk.migrate_pads(taught, "8bitdo", PRO2_CODES)["bindings"]
+                                    if b["input"]["kind"] == "key"], ["PgDown"])
+mixed = rk.validate({"bindings": rk.preset_bindings("gamepad") + [rk.binding("pad", "14", "mark")]})
+m = rk.migrate_pads(mixed, "8bitdo", PRO2_CODES)
+check("migrate: a taught R3 (raw 14) moves to 11; on a clash yours wins", ("11", "mark") in pads_of(m), True)
+m = rk.migrate_pads(old, "own", OWN_CODES)
+check("migrate: a controller Lumen doesn't know keeps every button where it was",
+      pads_of(m), [("32", "next"), ("33", "again"), ("34", "hard"), ("35", "easy"), ("36", "undo"), ("37", "replay_audio"),
+                   ("41", "pause_audio"), ("44", "scroll_up"), ("45", "scroll_down"), ("40", "back"), ("12", "scroll_up"), ("13", "scroll_down")])
+m = rk.migrate_pads(rk.validate({"bindings": [rk.binding("pad", "7", "pause_audio"), rk.binding("pad", "9", "next")]}), "xinput", XPAD_CODES)
+check("migrate: xpad: a taught Start (raw 7) stays on Start (9); a taught L3 (raw 9) on L3 (10)", pads_of(m), [("9", "pause_audio"), ("10", "next")])
+m = rk.migrate_pads(taught, "standard", list(range(32)))
+check("migrate: standard: nothing moves, marked done", (pads_of(m), m["pad_v"]), (pads_of(taught), 2))
+for bad in (("8bitdo", [1, 2]), ("8bitdo", None), ("8bitdo", ["1"] * 32), ("weird", OWN_CODES), ("own", [99] * 32), ("own", [True] * 32)):
+    check(f"migrate: bad input {str(bad[0])} {str(bad[1])[:12]} changes nothing", rk.migrate_pads(taught, *bad), taught)
+done = dict(taught, pad_v=2)
+check("migrate: once only", rk.migrate_pads(done, "8bitdo", PRO2_CODES), rk.validate(done))
 check("defaults off", (rk.DEFAULTS["enabled"], rk.DEFAULTS["gamepad"], rk.DEFAULTS["wheel"]), (False, False, False))
 bad = {"enabled": "yes", "preset": "bogus", "gamepad": 1, "bindings": [
     {"input": {"kind": "laser", "code": "x"}, "action": "next"},
@@ -637,17 +686,61 @@ CONF["remote"]["bindings"] = rk.preset_bindings("gamepad")
 mw.addonManager.rows = []
 ri._s["others"] = None
 js("lumen:remote:pad:1", main)
+check("pad: Anki in the background doesn't answer", calls, [])
+
+
+class Win:
+    def __init__(self, ok=False):
+        self.ok = ok
+
+    def property(self, name):
+        return self.ok if name == "lumenRemoteOk" else None
+
+
+ACTIVE["w"] = Win()
+js("lumen:remote:pad:1", main)
+check("pad: another window in front doesn't answer", calls, [])
+ACTIVE["w"] = mw
+js("lumen:remote:pad:1", main)
 check("pad runs its action", calls, [("again", "pad", {"input_id": "pad:1", "text_key": False})])
 calls.clear()
+ACTIVE["w"] = Win(ok=True)
+js("lumen:remote:pad:1", main)
+check("pad: Party mode (lumenRemoteOk, for the phone) in front: the card behind it isn't answered", calls, [])
+ACTIVE["w"] = mw
+js("lumen:remote:pad:34", main)
+check("pad: unbound 34: nothing", calls, [])
+CONF["remote"]["bindings"] = rk.preset_bindings("gamepad") + [rk.binding("pad", "34", "flag")]
+js("lumen:remote:pad:34", main)
+check("pad: a controller's own button (34) runs what it was taught", calls, [("flag", "pad", {"input_id": "pad:34", "text_key": False})])
+calls.clear()
+CONF["remote"]["bindings"] = rk.preset_bindings("gamepad")
+ACTIVE["w"] = mw
 js("lumen:remote:pad:1", settings)
 check("pad from the settings page doesn't answer", calls, [])
 mw.addonManager.rows = [("1898790263", "Contanki")]
 ri._s["others"] = None
 js("lumen:remote:pad:1", main)
 check("Contanki installed: controllers stay off", calls, [])
+handled, reply = js("lumen:remote:set:" + json.dumps({"enabled": True}), settings)
+check("Contanki: another switch doesn't save the controller off", CONF["remote"]["gamepad"], True)
+handled, reply = js("lumen:remote:set:" + json.dumps({"gamepad": True}), settings)
+check("Contanki: the controller switch can't turn on", reply["gamepad"], True)
+learned = []
+ri._listener = types.SimpleNamespace(heard=learned.append)
+ri.heard_pad("0")
+check("Contanki: Set up doesn't learn controller buttons", learned, [])
+CONF["remote"] = {"enabled": True, "gamepad": True, "bindings": []}
+check("Contanki installed: the summary doesn't say the controller is on", "ontroller" in ri.summary(), False)
+CONF["remote"] = {"enabled": True, "gamepad": True, "bindings": rk.preset_bindings("gamepad")}
 check("contanki in view", (ri.view()["contanki"], ri.view()["others"][0][:9]), (True, "Contanki "))
 mw.addonManager.rows = []
 ri._s["others"] = None
+for code in ("0", "16", "34", "63", "64", "x"):
+    ri.heard_pad(code)
+check("Set up learns controller buttons (0 to 63)", [(x["code"], x["label"]) for x in learned],
+      [("0", "Bottom button"), ("16", "Home button"), ("34", "Button 3"), ("63", "Button 32")])
+ri._listener = None
 handled, reply = js("lumen:remote:set:" + json.dumps({"wheel": True}), settings)
 check("set saves", (CONF["remote"]["wheel"], reply["wheel"]), (True, True))
 check("set: the chooser and Customize > Remote follow", len(chooser_changes) > 0, True)
@@ -678,11 +771,54 @@ ra.note("game", False)
 check("not ours", js("lumen:other", main), (False, None))
 v = ri.view()
 for k in ("enabled", "preset", "gamepad", "wheel", "finale_games", "bindings", "actions", "presets", "others",
-          "contanki", "phone", "spaceRates", "canSetAnswerKey", "summary", "max"):
+          "contanki", "phone", "spaceRates", "canSetAnswerKey", "summary", "max", "flatpak"):
     check(f"view has {k}", k in v, True)
 check("view presets", [p["id"] for p in v["presets"]], list(rk.PRESET_ORDER))
 check("view 8bitdo affected", [a[0] for a in v["presets"][2]["affected"]], ["I", "M", "O"])
 check("view json", json.loads(json.dumps(v)) == v, True)
+# buttons saved before 1.1.2: the page is told, the first controller it sees sends its codes, and they move once
+CONF["remote"] = {"enabled": True, "gamepad": True, "bindings": [rk.binding("pad", "1", "next"), rk.binding("pad", "4", "hard")]}
+check("old buttons: the page is told", (ri._page_opts()["padOld"], ri.view()["padOld"]), (True, True))
+js("lumen:remote:padmigrate:" + json.dumps({"layout": "8bitdo", "codes": PRO2_CODES}), main)
+check("old buttons: moved from the main window's first controller",
+      ([(b["input"]["code"], b["action"]) for b in CONF["remote"]["bindings"]], CONF["remote"]["pad_v"]), ([("0", "next"), ("2", "hard")], 2))
+check("old buttons: the page isn't told any more", (ri._page_opts()["padOld"], ri.view()["padOld"]), (False, False))
+js("lumen:remote:padmigrate:" + json.dumps({"layout": "own", "codes": OWN_CODES}), main)
+check("old buttons: only once", [b["input"]["code"] for b in CONF["remote"]["bindings"]], ["0", "2"])
+CONF["remote"] = {"enabled": True, "gamepad": True, "bindings": [rk.binding("pad", "1", "next")]}
+handled, reply = js("lumen:remote:padmigrate:" + json.dumps({"layout": "own", "codes": OWN_CODES}), settings)
+check("old buttons: moved from the Physical remote window too", ([b["input"]["code"] for b in CONF["remote"]["bindings"]], reply["padOld"]), (["33"], False))
+CONF["remote"] = {"enabled": True, "gamepad": True, "bindings": [rk.binding("pad", "1", "next")]}
+js("lumen:remote:padmigrate:not json", main)
+js("lumen:remote:padmigrate:" + json.dumps([1, 2]), main)
+check("old buttons: junk changes nothing", (CONF["remote"]["bindings"][0]["input"]["code"], CONF["remote"].get("pad_v", 0)), ("1", 0))
+CONF["remote"]["gamepad"] = False
+js("lumen:remote:padmigrate:" + json.dumps({"layout": "own", "codes": OWN_CODES}), main)
+check("old buttons: not from the card page while the controller is off", CONF["remote"]["bindings"][0]["input"]["code"], "1")
+CONF["remote"] = {"enabled": True, "gamepad": False, "bindings": []}
+handled, reply = js("lumen:remote:set:" + json.dumps({"gamepad": True}), settings)
+check("turning the controller on: the usual buttons, in today's numbers", (CONF["remote"]["pad_v"], reply["padOld"]), (2, False))
+CONF["remote"] = {"enabled": True, "gamepad": False, "bindings": []}
+handled, reply = js("lumen:remote:bindings:" + json.dumps({"bindings": [rk.binding("pad", "1", "next")], "gamepad": True}), settings)
+check("first controller button taught with Set up: today's numbers, never moved", (CONF["remote"]["pad_v"], reply["padOld"]), (2, False))
+# More > Controller buttons > Reset: the usual controller buttons back, keys left alone
+CONF["remote"]["bindings"] = clicker[:2] + [rk.binding("pad", "1", "next"), rk.binding("pad", "34", "again")]
+handled, reply = js("lumen:remote:padreset", settings)
+check("reset: keys stay, controller buttons are the usual ones",
+      [(b["input"]["kind"], b["input"]["code"], b["action"]) for b in CONF["remote"]["bindings"]],
+      [(b["input"]["kind"], b["input"]["code"], b["action"]) for b in clicker[:2] + rk.preset_bindings("gamepad")])
+check("reset: in today's numbers", CONF["remote"]["pad_v"], 2)
+check("reset: from the main window, nothing", js("lumen:remote:padreset", main), (True, None))
+# Anki's finished-deck page (loaded by its address) gets the controller script once Anki has set it up
+CONF["remote"].update({"enabled": True, "gamepad": True})
+mw.web.evals = []
+mw.state = "overview"
+gui_hooks.webview_did_inject_style_into_page(mw.web)
+check("congrats page: padread.js and remote.js go in", (len(mw.web.evals), "lumenPadRead" in "".join(mw.web.evals),
+                                                         "__lumenRemoteSet" in "".join(mw.web.evals)), (1, True, True))
+gui_hooks.webview_did_inject_style_into_page(Web())
+check("congrats page: other views, nothing", len(mw.web.evals), 1)
+mw.state = "review"
 # the page gets remote.js only on the main window's screens, only when something is on
 wc = types.SimpleNamespace(head="", js=[])
 
@@ -696,7 +832,7 @@ class ReviewerBottomBar:
 
 
 gui_hooks.webview_will_set_content(wc, Reviewer())
-check("reviewer gets remote.js", wc.js, ["/_addons/lumen/web/remote.js"])
+check("reviewer gets padread.js, then remote.js", wc.js, ["/_addons/lumen/web/padread.js", "/_addons/lumen/web/remote.js"])
 wc2 = types.SimpleNamespace(head="", js=[])
 gui_hooks.webview_will_set_content(wc2, ReviewerBottomBar())
 check("bottom bar doesn't", wc2.js, [])
@@ -788,29 +924,70 @@ if node:
     test_js = r"""
 const fs = require("fs"), vm = require("vm");
 const sent = [], L = {};
-let T = 0;
 let pads = [];
 const win = { pycmd: (m) => sent.push(m), addEventListener: (t, f) => (L[t] = f), innerHeight: 800,
-  navigator: { getGamepads: () => pads }, performance: { now: () => (T += 400) }, setInterval: () => 1, clearInterval: () => {},
-  setTimeout: (f) => 0, KeyboardEvent: function () {} };
+  navigator: { getGamepads: () => pads, userAgent: "Mozilla/5.0 (Windows NT 10.0) QtWebEngine/6.11 Chrome/140" },
+  performance: { now: () => 0 }, KeyboardEvent: function () {} };
+const pending = new Set();
+let tid = 0;
+win.setTimeout = () => { tid += 1; pending.add(tid); return tid; };
+win.clearTimeout = (t) => pending.delete(t);
 win.window = win;
 win.document = { addEventListener: () => {}, visibilityState: "visible", hasFocus: () => true, activeElement: null,
   body: {}, documentElement: { scrollTop: 0, scrollHeight: 800 } };
 win.document.scrollingElement = win.document.documentElement;
 vm.createContext(win);
 vm.runInContext(fs.readFileSync(process.argv[2], "utf8"), win);
+vm.runInContext(fs.readFileSync(process.argv[3], "utf8"), win);
 const btn = (p) => ({ pressed: p, value: p ? 1 : 0 });
-const pad = (down, axes) => ({ index: 0, connected: true, buttons: Array.from({ length: 17 }, (_, i) => btn(down.includes(i))), axes: axes || [0, 0, 0, 0] });
+const pad = (down, axes) => ({ index: 0, connected: true, mapping: "standard", id: "Xbox 360 Controller (XInput STANDARD GAMEPAD)",
+  buttons: Array.from({ length: 17 }, (_, i) => btn(down.includes(i))), axes: axes || [0, 0, 0, 0] });
+const poll = () => win.__lumenRemotePoll();
+const run = (f) => { sent.length = 0; f(); return sent.filter((m) => m.includes(":pad:") || m.includes(":padmigrate:")); };
 win.__lumenRemoteSet({ pad: true, scroll: true });
 const out = {};
-sent.length = 0; pads = [pad([0])]; win.__lumenRemotePoll(); out.edge = sent.slice();
-sent.length = 0; win.__lumenRemotePoll(); out.held = sent.slice();
-sent.length = 0; pads = [pad([])]; win.__lumenRemotePoll(); pads = [pad([0, 1])]; win.__lumenRemotePoll(); out.two = sent.slice();
-sent.length = 0; pads = [pad([], [0, 0.5])]; win.__lumenRemotePoll(); out.under = sent.slice();
-sent.length = 0; pads = [pad([], [0, 0.7])]; win.__lumenRemotePoll(); out.stickDown = sent.slice();
-sent.length = 0; pads = [pad([], [-0.9, 0])]; win.__lumenRemotePoll(); out.stickLeft = sent.slice();
-sent.length = 0; pads = [pad([], [0, -0.9])]; win.__lumenRemotePoll(); out.stickUp = sent.slice();
-sent.length = 0; win.__lumenRemoteSet({ pad: false }); pads = [pad([3])]; win.__lumenRemotePoll(); out.off = sent.filter((m) => m.includes("pad"));
+out.edge = run(() => { pads = [pad([0])]; poll(); });
+out.held = run(() => poll());
+out.two = run(() => { pads = [pad([])]; poll(); pads = [pad([0, 1])]; poll(); });
+out.under = run(() => { pads = [pad([], [0, 0.5])]; poll(); });
+out.stickDown = run(() => { pads = [pad([], [0, 0.7])]; poll(); });
+out.stickLeft = run(() => { pads = [pad([], [-0.9, 0])]; poll(); });
+out.stickUp = run(() => { pads = [pad([], [0, -0.9])]; poll(); });
+// no keyboard needed: a click in Anki's top bar takes it from this page, and the controller still works
+win.document.hasFocus = () => false;
+out.noFocus = run(() => { pads = [pad([])]; poll(); pads = [pad([3])]; poll(); });
+// a button already down when polling starts (held while the next screen loads) waits for its next press
+win.__lumenRemoteSet({ pad: false });
+pads = [pad([2])];
+out.heldAtStart = run(() => { win.__lumenRemoteSet({ pad: true }); poll(); });
+out.heldAgain = run(() => { pads = [pad([])]; poll(); pads = [pad([2])]; poll(); });
+// a controller that turns up later (Chromium shows it on its first press): that press counts, at once
+out.wake = run(() => { pads = [null, Object.assign(pad([9]), { index: 1 })]; L.gamepadconnected(); });
+// hidden: nothing
+win.document.visibilityState = "hidden";
+out.hidden = run(() => { pads = [pad([5])]; poll(); });
+win.document.visibilityState = "visible";
+win.__lumenRemoteSet({ pad: true });
+// an 8BitDo in D-input mode: its A (raw 0, on the right) is the right button, its B (raw 1) the bottom one
+const di = (down, axes) => ({ index: 0, connected: true, mapping: "", id: "8BitDo Pro 2 (Vendor: 2dc8 Product: 6003)",
+  buttons: Array.from({ length: 16 }, (_, i) => btn(down.includes(i))), axes: axes || [0, 0, 0, 0, 0, 0, 0, 0, 0, 1.2857142857] });
+out.dinput = run(() => { pads = [di([])]; poll(); pads = [di([0])]; poll(); pads = [di([])]; poll(); pads = [di([1])]; poll(); });
+out.dhat = run(() => { pads = [di([])]; poll(); const a = di([]).axes; a[9] = 0.1428571; pads = [di([], a)]; poll(); });
+// buttons taught before 1.1.2: the first controller seen sends its layout and codes, once, before any press
+out.migrate = run(() => { win.__lumenRemoteSet({ pad: true, padOld: true }); pads = [di([])]; poll(); pads = [di([1])]; poll(); pads = [di([])]; poll(); pads = [di([1])]; poll(); })
+  .map((m) => m.replace(/codes":\[(\d+),(\d+),.*\]/, "codes\":[$1,$2...]"));
+sent.length = 0;
+win.__lumenRemoteSet({ padOld: false });
+// one polling chain, even when Chromium runs gamepadconnected inside getGamepads()
+pending.clear();
+let fired = false;
+const real = win.navigator.getGamepads;
+win.navigator.getGamepads = () => { if (!fired) { fired = true; L.gamepadconnected(); } return [pad([])]; };
+poll();
+out.chains = pending.size;
+win.navigator.getGamepads = real;
+win.__lumenRemoteSet({ pad: false });
+out.off = run(() => { pads = [pad([3])]; poll(); });
 sent.length = 0; win.__lumenRemoteEdge(true); out.edgeReport = sent.slice();
 out.back = typeof win.__lumenRemoteBack;
 console.log(JSON.stringify(out));
@@ -819,7 +996,8 @@ console.log(JSON.stringify(out));
     with open(tmp, "w", encoding="utf-8") as f:
         f.write(test_js)
     try:
-        r = subprocess.run([node, tmp, os.path.join(ROOT, "web", "remote.js")], capture_output=True, text=True, timeout=30)
+        r = subprocess.run([node, tmp, os.path.join(ROOT, "web", "padread.js"), os.path.join(ROOT, "web", "remote.js")],
+                           capture_output=True, text=True, timeout=30)
         out = json.loads(r.stdout.strip().splitlines()[-1]) if r.returncode == 0 else {"err": r.stderr[-400:]}
     finally:
         os.remove(tmp)
@@ -830,17 +1008,41 @@ console.log(JSON.stringify(out));
     check("js: stick down past 0.6 is D-pad down", out.get("stickDown"), ["lumen:remote:pad:13"])
     check("js: stick left", out.get("stickLeft"), ["lumen:remote:pad:14"])
     check("js: stick up", out.get("stickUp"), ["lumen:remote:pad:12"])
+    check("js: works without the keyboard (top bar clicked)", out.get("noFocus"), ["lumen:remote:pad:3"])
+    check("js: held when polling starts: not a press", out.get("heldAtStart"), [])
+    check("js: ...until it's pressed again", out.get("heldAgain"), ["lumen:remote:pad:2"])
+    check("js: the press that wakes a controller counts", out.get("wake"), ["lumen:remote:pad:9"])
+    check("js: hidden page: nothing", out.get("hidden"), [])
+    check("js: 8BitDo D-input A (right) then B (bottom)", out.get("dinput"), ["lumen:remote:pad:1", "lumen:remote:pad:0"])
+    check("js: 8BitDo D-input hat down", out.get("dhat"), ["lumen:remote:pad:13"])
+    check("js: buttons from before 1.1.2: layout and codes first, once", out.get("migrate"),
+          ['lumen:remote:padmigrate:{"layout":"8bitdo","codes":[1,0...]}', "lumen:remote:pad:0", "lumen:remote:pad:0"])
+    check("js: one polling chain when gamepadconnected runs inside getGamepads()", out.get("chains"), 1)
     check("js: controllers off", out.get("off"), [])
     check("js: edge report", out.get("edgeReport"), ["lumen:remote:edge:1:1"])
     check("js: Back helper", out.get("back"), "function")
-    for f in ("remote.js", "remote_setup.js", "finale.js", "games.js", "assistant.js", "takebreak.js"):
+    # remote_keys keeps copies of padread's tables (so a page can't send made-up codes): they must match
+    drift = r"""
+const fs = require("fs"), vm = require("vm");
+const w = { navigator: { userAgent: "X11; Linux x86_64" } }; w.window = w; vm.createContext(w);
+vm.runInContext(fs.readFileSync(process.argv[1], "utf8"), w);
+const mk = (id, nb, na) => ({ index: 0, id, mapping: "", buttons: Array(nb).fill({ pressed: false, value: 0 }), axes: Array(na).fill(0) });
+const R = w.lumenPadRead;
+console.log(JSON.stringify([R.codes(mk("a (Vendor: 2dc8 Product: 6003)", 16, 10)), R.codes(mk("a (Vendor: 2dc8 Product: 3012)", 16, 10)),
+  R.codes(mk("a (Vendor: 2dc8 Product: 310a)", 11, 8)), R.codes(mk("a (Vendor: 0079 Product: 0011)", 10, 2))]));
+"""
+    r = subprocess.run([node, "-e", drift, os.path.join(ROOT, "web", "padread.js")], capture_output=True, text=True, timeout=30)
+    got = json.loads(r.stdout.strip().splitlines()[-1]) if r.returncode == 0 else None
+    check("remote_keys' copies of padread's tables match it", got,
+          [rk.PAD_CODES["8bitdo"][0], rk.PAD_CODES["8bitdo"][1], rk.PAD_CODES["xinput"][0], rk.PAD_CODES["own"][0]])
+    for f in ("remote.js", "padread.js", "remote_setup.js", "finale.js", "games.js", "assistant.js", "takebreak.js"):
         r = subprocess.run([node, "--check", os.path.join(ROOT, "web", f)], capture_output=True, text=True)
         check(f"js syntax {f}", r.returncode, 0)
 else:
     print("note: node isn't installed, so web/remote.js's controller test was skipped")
 
 # ================================================================ house rules
-FILES = ["remote_keys.py", "remote_input.py", "remote_actions.py", "celebrate.py", "sidebar.py", "web/remote.js",
+FILES = ["remote_keys.py", "remote_input.py", "remote_actions.py", "celebrate.py", "sidebar.py", "web/remote.js", "web/padread.js",
          "web/remote_setup.js", "web/remote_setup.css", "web/finale.js", "web/games.js", "web/assistant.js",
          "web/takebreak.js", "tests/test_remotes.py"]
 for f in FILES:

@@ -40,7 +40,7 @@ class PhysicalRemoteWindow(QDialog):
         self.web.stdHtml(
             "",
             css=[f"{WEB}/lumen.css", f"{WEB}/profile.css", f"{WEB}/remote_setup.css", f"{WEB}/remotewin.css"],
-            js=[f"{WEB}/lumen.js", f"{WEB}/remote_setup.js", f"{WEB}/remotewin.js"],
+            js=[f"{WEB}/lumen.js", f"{WEB}/padread.js", f"{WEB}/remote_setup.js", f"{WEB}/remotewin.js"],
             head=head_snippet("lumen-page lumen-panel lumen-remotewin"),
             context=self,
         )

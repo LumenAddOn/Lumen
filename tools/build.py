@@ -40,7 +40,7 @@ NEEDED = ("__init__.py", "manifest.json", "config.json", "config.md", "brain.py"
           "qr.py", "phone_proto.py", "phone_net.py", "phone_server.py", "phone_dialog.py", "web/phone/index.html", "web/phone/phone.js",
           "web/phone/phone.css", "web/phone/manifest.webmanifest", "web/phone/icon-180.png", "web/phone/icon-512.png",
           "web/phonedlg.js", "web/phonedlg.css", "web/phonepill.js",
-          "remote_actions.py", "remote_keys.py", "remote_input.py", "web/remote.js", "web/remote_setup.js", "web/remote_setup.css",
+          "remote_actions.py", "remote_keys.py", "remote_input.py", "web/remote.js", "web/padread.js", "web/remote_setup.js", "web/remote_setup.css",
           "remote_chooser.py", "remote_window.py", "focus.py", "web/remotewin.js", "web/remotewin.css",
           "party_engine.py", "party_proto.py", "party_cards.py", "party_server.py", "party_host.py", "party_games.py", "party_answers.py",
           "web/partyhost.js", "web/partyhost.css", "web/party/index.html", "web/party/party.js", "web/party/party.css", "web/party/arcade.js",

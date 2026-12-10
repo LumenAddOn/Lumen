@@ -22,7 +22,10 @@ from .remote_actions import ACTIONS
 
 KINDS = ("key", "pad", "mouse", "wheel")
 MAX_BINDINGS = 24
-DEFAULTS = {"enabled": False, "preset": "", "gamepad": False, "wheel": False, "finale_games": False, "bindings": []}
+DEFAULTS = {"enabled": False, "preset": "", "gamepad": False, "wheel": False, "finale_games": False, "bindings": [], "pad_v": 0}
+# pad_v 2: controller codes are web/padread.js's (by position; 32 and up for a controller Lumen doesn't know).
+# Before 1.1.2 (pad_v 0) they were the browser's raw button numbers: migrate_pads moves them, once.
+PAD_V = 2
 
 _MOD_ORDER = ("Meta", "Ctrl", "Alt", "Shift")   # Qt's order in portable text
 _MOD_ALIASES = {"meta": "Meta", "cmd": "Meta", "win": "Meta", "super": "Meta", "ctrl": "Ctrl", "control": "Ctrl",
@@ -62,8 +65,9 @@ _GAME_NAMED = frozenset(("Space", "Return", "Enter", "Backspace", "Left", "Right
 _MEDIA = frozenset(("Media Play", "Media Pause", "Media Stop", "Toggle Media Play/Pause", "Media Next", "Media Previous"))
 _VOLUME = frozenset(("Volume Up", "Volume Down", "Volume Mute"))
 
+# by where the button sits, not its letter: a Nintendo-style pad (most 8BitDo) has B at the bottom and A on the right
 PAD_NAMES = [
-    "Bottom button (A / Cross)", "Right button (B / Circle)", "Left button (X / Square)", "Top button (Y / Triangle)",
+    "Bottom button", "Right button", "Left button", "Top button",
     "Left bumper", "Right bumper", "Left trigger", "Right trigger", "Select", "Start",
     "Left stick press", "Right stick press", "D-pad up", "D-pad down", "D-pad left", "D-pad right", "Home button",
 ]
@@ -131,9 +135,13 @@ def input_label(inp: dict) -> str:
         return label(code)
     if kind == "pad":
         try:
-            return PAD_NAMES[int(code)]
-        except (ValueError, IndexError):
+            n = int(code)
+        except ValueError:
             return f"Controller button {code}"
+        if 0 <= n < len(PAD_NAMES):
+            return PAD_NAMES[n]
+        # 32 and up: a controller Lumen doesn't know the layout of, by its own numbers (web/padread.js)
+        return f"Button {n - 31}" if n >= 32 else f"Controller button {n}"
     if kind == "mouse":
         return MOUSE_NAMES.get(code, code)
     if kind == "wheel":
@@ -389,7 +397,7 @@ def valid_input(inp) -> dict | None:
             n = int(raw)
         except (TypeError, ValueError):
             return None
-        if isinstance(raw, bool) or not 0 <= n <= 31:
+        if isinstance(raw, bool) or not 0 <= n <= 63:
             return None
         code = str(n)
     elif kind == "mouse":
@@ -412,6 +420,8 @@ def validate(raw) -> dict:
         v = src.get(k, DEFAULTS[k])
         out[k] = bool(v) if isinstance(v, (bool, int)) else DEFAULTS[k]
     out["preset"] = src.get("preset") if src.get("preset") in PRESETS else ""
+    pv = src.get("pad_v", 0)   # (a later Lumen's bigger number counts as done here)
+    out["pad_v"] = pv if isinstance(pv, int) and not isinstance(pv, bool) and pv >= 0 else 0
     raw_b = src.get("bindings")
     seen, bl = set(), []
     for b in raw_b if isinstance(raw_b, list) else []:
@@ -426,6 +436,72 @@ def validate(raw) -> dict:
             break
     out["bindings"] = bl
     return out
+
+
+# web/padread.js's tables, raw button -> position (here so a page can't send made-up codes to migrate_pads)
+_PR_NINTENDO = {0: 1, 1: 0, 3: 3, 4: 2, 6: 4, 7: 5, 8: 6, 9: 7, 10: 8, 11: 9, 12: 16, 13: 10, 14: 11}
+_PR_BOTTOM_A = {0: 0, 1: 1, 3: 2, 4: 3, 6: 4, 7: 5, 8: 6, 9: 7, 10: 8, 11: 9, 12: 16, 13: 10, 14: 11}
+_PR_XPAD = {0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 8, 7: 9, 8: 16, 9: 10, 10: 11}
+
+
+def pad_codes(table) -> list:
+    """padread's codes() for a table (None: a controller Lumen doesn't know, 32 + i)."""
+    return [(table or {}).get(i, 32 + i) for i in range(32)]
+
+
+PAD_CODES = {"8bitdo": (pad_codes(_PR_NINTENDO), pad_codes(_PR_BOTTOM_A)), "xinput": (pad_codes(_PR_XPAD),),
+             "own": (pad_codes(None),)}
+# what only turning on Game controller adds (Set up teaches the main five): these mean the preset is the switch's
+_SWITCH_ONLY = {("5", "replay_audio"), ("9", "pause_audio"), ("8", "back")}
+
+
+def migrate_pads(cfg: dict, layout, codes) -> dict:
+    """Controller buttons saved before 1.1.2 were the browser's raw numbers; web/padread.js now numbers them by
+    position. The first time a controller is seen, its page sends its layout and codes (raw button i -> the new
+    number), and this moves the saved buttons once (pad_v 2):
+    - a controller in the standard layout: nothing moves (raw was already by position);
+    - an 8BitDo in D-input or an xpad pad: buttons you taught yourself stay on the same physical button; the usual
+      ones (the Game controller preset, untouched) take their new meaning, which is the fix (bottom button Next);
+    - a controller Lumen doesn't know: everything stays on the same physical button, as it worked before, and the
+      D-pad's usual scroll stays for its hat or stick too.
+    The usual ones count as untouched only if the switch put them there (its Replay, Pause and Back are still
+    there); otherwise Set up taught them, and they move like any taught button. A usual one whose new number a
+    taught button took moves to its old physical button instead of disappearing.
+    Codes that aren't one of padread's tables for that layout change nothing and don't mark the config as moved."""
+    out = validate(cfg)
+    if out["pad_v"] >= PAD_V:
+        return out
+    if layout == "standard":
+        out["pad_v"] = PAD_V
+        return out
+    if layout not in PAD_CODES or codes not in [list(c) for c in PAD_CODES[layout]]:
+        return out
+    pairs = {(b["input"]["code"], b["action"]) for b in out["bindings"] if b["input"]["kind"] == "pad"}
+    preset = {(b["input"]["code"], b["action"]) for b in preset_bindings("gamepad")} if _SWITCH_ONLY <= pairs else set()
+    moved, kept, extra = [], [], []
+    for b in out["bindings"]:
+        inp = b["input"]
+        n = int(inp["code"]) if inp["kind"] == "pad" else -1
+        if not 0 <= n < 32:
+            kept.append(b)
+            continue
+        new = codes[n]
+        if layout == "own" or not preset:
+            if 12 <= n <= 15:
+                extra.append(b)   # the D-pad's own place (a hat or stick reads as 12 to 15)
+        elif (inp["code"], b["action"]) in preset:
+            kept.append(b)
+            continue
+        if new >= 0:
+            moved.append(binding("pad", str(new), b["action"]))
+    taken = {b["input"]["code"] for b in moved}
+    for i, b in enumerate(kept):   # a usual button pushed off its new number goes back to its old physical one
+        inp = b["input"]
+        if inp["kind"] == "pad" and inp["code"] in taken and codes[int(inp["code"])] >= 0:
+            kept[i] = binding("pad", str(codes[int(inp["code"])]), b["action"])
+    out["bindings"] = moved + kept + extra   # (taught buttons first: on a clash, yours wins)
+    out["pad_v"] = PAD_V
+    return validate(out)
 
 
 def key_bindings(cfg: dict, state: str) -> list:

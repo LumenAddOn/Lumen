@@ -1,5 +1,14 @@
 # What's new
 
+## Unreleased
+
+- **8BitDo controllers work in every mode.** In D-input mode an 8BitDo reports its buttons in its own order and its D-pad as a hat switch, so the buttons did the wrong things and the D-pad did nothing; Lumen now reads it into the usual layout, in Anki's main window and when you teach a button. The 8BitDo Receivers and Adapters, the SN30 Pro for Xbox and the Ultimate family are told apart, and X-input pads Anki's browser doesn't map on Linux are read too. A controller Lumen doesn't know isn't guessed at any more: teach it with **Set up…**.
+- **Buttons you already taught keep working.** The first time Lumen sees your controller after the update, buttons you taught it before move onto the same physical buttons, once. The usual buttons you never changed take their new, correct places. **More → Controller buttons → Reset** brings the usual ones back any time.
+- **Buttons are named by where they sit.** Most 8BitDo pads have Nintendo's letters, with B at the bottom and A on the right, so "A Next" pointed at the wrong button. The Physical remote window now says "bottom button Next, right button Again" and so on, and shows the controller it can see.
+- **The controller keeps working after a click in Anki's top or bottom bar.** It used to stop until you clicked the card. It now listens whenever the main window is in front (and never answers a card hidden behind another window, Party mode's included), catches quicker taps, and counts the press that wakes a controller up. It also works on the finished-deck page with Anki's own look.
+- **Keyboard mode and Flathub get a hint.** An 8BitDo in keyboard mode sends letters, not controller buttons: the Physical remote window says so when it gets one. On Linux, Anki from Flathub shows the one command that lets it see controllers.
+- **Smaller fixes.** Teaching a controller button with **Add a button…** turns the controller on, as Set up did; **More → Controller buttons → Reset** brings back the usual buttons; with Contanki installed, Set up no longer learns controller buttons it can't use, and removing Contanki brings your controller setting back.
+
 ## 1.1.1
 
 - **Anki's own look, with Lumen's tools.** *Tools → Lumen → Look* (also in Customize → Appearance, and "look" in ⌘K) has three choices: **Lumen's look**; **Anki's own look, with Lumen's tools**, which shows your decks, a deck's page and your cards exactly as Anki draws them and keeps ⌘K, your assistant and its chat, the finish games, and **Explain**, **Remote**, **Focus** and the study **Timer** in Anki's own top bar; or **Anki's own look only**. If you had turned off *Restyle Anki's interface*, you're on Anki's own look only, as before.

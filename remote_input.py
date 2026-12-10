@@ -9,7 +9,10 @@ Off until you turn on Remote buttons in the Physical remote window (remote_windo
 - While a study game is open, the keys games play with switch off too; Page Up, Page Down, F13 and the
   like still close it.
 - Game controllers (opt-in, off with Contanki installed): web/remote.js reads the Gamepad API in the main
-  window and sends "lumen:remote:pad:<button>".
+  window through web/padread.js (which puts 8BitDo D-input and other layouts into the standard positions) and
+  sends "lumen:remote:pad:<button>"; a press counts only while the main window is in front. Anki's finished-deck
+  page, loaded by its address, gets the script too. Buttons saved before 1.1.2 (raw numbers) are moved once, the
+  first time a controller is seen (remote_keys.migrate_pads).
 - Mouse side buttons you bound, and the wheel (opt-in), on the review screen: an event filter on the
   web view's focus proxy. Unbound buttons pass through untouched.
 - Learn my remote and Test buttons: a QApplication event filter that exists only while the sheet listens.
@@ -116,7 +119,10 @@ def _phone_on() -> bool:
 
 def summary() -> str:
     """The Remote section's one line when it's closed."""
-    s = rk.summary(cfg(), _phone_on())
+    c = cfg()
+    if c["gamepad"] and contanki():   # (Contanki has the controller: off in effect, as the Physical remote row says)
+        c = dict(c, gamepad=False)
+    s = rk.summary(c, _phone_on())
     return f"Paused · {s}" if paused() and s != "Off" else s
 
 
@@ -393,8 +399,31 @@ def _watch_web(*_args) -> None:
 
 
 # ---------------------------------------------------------------- the page side (web/remote.js)
+def _pad_old() -> bool:
+    """Controller buttons saved before 1.1.2, not moved yet (remote_keys.migrate_pads)."""
+    c = cfg()
+    return c["pad_v"] < rk.PAD_V and any(b["input"]["kind"] == "pad" for b in c["bindings"])
+
+
+def _migrate_pads(arg: str) -> None:
+    """lumen:remote:padmigrate:{layout, codes} from the first controller a page sees."""
+    if not _pad_old():
+        return
+    try:
+        d = json.loads(arg)
+    except ValueError:
+        return
+    if not isinstance(d, dict):
+        return
+    c = cfg()
+    new = rk.migrate_pads(c, d.get("layout"), d.get("codes"))
+    if new != c:
+        _save(new)
+
+
 def _page_opts() -> dict:
-    return {"on": active() or _phone_on(), "typing": active(), "pad": pad_active(), "scroll": wheel_active()}
+    return {"on": active() or _phone_on(), "typing": active(), "pad": pad_active(), "scroll": wheel_active(),
+            "padOld": pad_active() and _pad_old()}
 
 
 def _page_wanted() -> bool:
@@ -403,8 +432,12 @@ def _page_wanted() -> bool:
 
 
 def _remote_js() -> str:
-    with open(os.path.join(_HERE, "web", "remote.js"), encoding="utf-8") as f:
-        return f.read()
+    out = []
+    for name in ("padread.js", "remote.js"):
+        with open(os.path.join(_HERE, "web", name), encoding="utf-8") as f:
+            out.append(f.read())
+        out.append("\n")
+    return "".join(out)
 
 
 def _on_will_set_content(web_content, context) -> None:
@@ -414,6 +447,7 @@ def _on_will_set_content(web_content, context) -> None:
         from .util import WEB
 
         web_content.head += f"<script>window.__lumenRemote={json.dumps(_page_opts())};</script>"
+        web_content.js.append(f"{WEB}/padread.js")
         web_content.js.append(f"{WEB}/remote.js")
     except Exception:
         pass
@@ -431,6 +465,19 @@ def _push_page() -> None:
         web.eval(f"if(!window.__lumenRemoteSet){{{_remote_js()}\n}}window.__lumenRemoteSet({opts});")
     else:
         web.eval(f"window.__lumenRemoteSet&&window.__lumenRemoteSet({opts});")
+
+
+def _on_page_styled(web) -> None:
+    """Anki's finished-deck page is loaded by its address, never through stdHtml, so _on_will_set_content doesn't see
+    it: the controller, the typing report and the wheel's edges go into it here, once Anki has set it up."""
+    from aqt import mw
+
+    if web is not getattr(mw, "web", None) or getattr(mw, "state", "") != "overview":
+        return
+    try:
+        _push_page()
+    except Exception:
+        pass
 
 
 def _check_typing(*_args) -> None:
@@ -607,8 +654,9 @@ def stop_listening() -> None:
 
 
 def heard_pad(index: str) -> None:
-    """A controller button from the settings page while it listens."""
-    if _listener is None or not str(index).isdigit():
+    """A controller button from the settings page while it listens (web/padread.js's numbers: 0 to 16 by
+    position, 32 and up for a controller Lumen doesn't know). With Contanki installed it handles controllers."""
+    if _listener is None or not str(index).isdigit() or int(index) > 63 or contanki():
         return
     inp = {"kind": "pad", "code": str(int(index))}
     inp["label"] = rk.input_label(inp)
@@ -669,6 +717,8 @@ def view() -> dict:
         "others": [n for _i, n in others()], "contanki": contanki(), "paused": paused(),
         "phone": {"available": _phone_available(), "on": _phone_on()},
         "spaceRates": space, "canSetAnswerKey": can_key, "platform": _platform(), "summary": summary(),
+        "flatpak": os.path.exists("/.flatpak-info"),   # (Anki from Flathub sees no controllers until it's allowed to)
+        "padOld": _pad_old(),
     }
 
 
@@ -710,18 +760,19 @@ def _settings_cmd(cmd: str, context):
     if verb == "set":
         upd = json.loads(arg)
         for k in ("enabled", "gamepad", "wheel", "finale_games"):
-            if k in upd:
+            if k in upd and not (k == "gamepad" and upd[k] and contanki()):   # (Contanki: not turned on, not saved off)
                 c[k] = bool(upd[k])
-        if c["gamepad"] and contanki():
-            c["gamepad"] = False
         # a game controller works as it is: turning it on brings the usual buttons if it has none yet
         if upd.get("gamepad") and c["gamepad"] and not any(b["input"]["kind"] == "pad" for b in c["bindings"]):
             room = max(0, rk.MAX_BINDINGS - len(c["bindings"]))
             c["bindings"] = list(c["bindings"]) + rk.preset_bindings("gamepad", _platform())[:room]
+            c["pad_v"] = rk.PAD_V   # (the only controller buttons, and in today's numbers)
         _save(c)
         return view()
     if verb == "bindings":
         upd = json.loads(arg)
+        if not any(b["input"]["kind"] == "pad" for b in c["bindings"]):
+            c["pad_v"] = rk.PAD_V   # (no controller buttons from before: the new ones are in today's numbers)
         c["bindings"] = upd.get("bindings", [])
         if "preset" in upd:
             c["preset"] = upd["preset"]
@@ -741,6 +792,16 @@ def _settings_cmd(cmd: str, context):
     if verb == "learnpad":
         heard_pad(arg)
         return True
+    if verb == "padreset":   # More > Controller buttons: back to the usual ones
+        keep = [b for b in c["bindings"] if b["input"]["kind"] != "pad"]
+        room = max(0, rk.MAX_BINDINGS - len(keep))
+        c["bindings"] = keep + rk.preset_bindings("gamepad", _platform())[:room]
+        c["pad_v"] = rk.PAD_V
+        _save(c)
+        return view()
+    if verb == "padmigrate":
+        _migrate_pads(arg)
+        return view()
     if verb == "check":   # {input, action}
         upd = json.loads(arg)
         inp = rk.valid_input(upd.get("input")) or upd.get("input") or {}
@@ -882,6 +943,19 @@ def settings_page(context) -> str:
     return _SETTINGS_PAGES.get(type(context).__name__, "")
 
 
+def _main_in_front() -> bool:
+    """The main window is the one in front. web/remote.js reads the controller even while Anki's top or bottom bar
+    has the keyboard, so this is what keeps a press in Browse, a dialog, the Physical remote window, Party mode or
+    another app from answering a card you can't see. (lumenRemoteOk is for the phone, which shows the card itself.)"""
+    try:
+        from aqt import mw
+        from aqt.qt import QApplication
+
+        return QApplication.activeWindow() is mw
+    except Exception:
+        return True
+
+
 def _on_js(handled, message: str, context):
     if not message.startswith("lumen:remote:") or message.startswith("lumen:remote:flag:"):
         return handled
@@ -898,7 +972,9 @@ def _on_js(handled, message: str, context):
             elif verb == "edge":
                 top, _, bottom = arg.partition(":")
                 _gate.edge(top == "1", bottom == "1")
-            elif verb == "pad" and arg.isdigit() and pad_active():
+            elif verb == "padmigrate" and pad_active():
+                _migrate_pads(arg)
+            elif verb == "pad" and arg.isdigit() and pad_active() and _main_in_front():
                 action = rk.lookup(cfg(), "pad", arg)
                 if action:
                     _fire(action, "pad", "pad:" + arg)
@@ -935,6 +1011,8 @@ def setup() -> None:
     ra.subscribe(_apply_enabled)
     gui_hooks.state_shortcuts_will_change.append(_on_shortcuts)
     gui_hooks.webview_will_set_content.append(_on_will_set_content)
+    if hasattr(gui_hooks, "webview_did_inject_style_into_page"):   # (Anki's finished-deck page: _on_page_styled)
+        gui_hooks.webview_did_inject_style_into_page.append(_on_page_styled)
     gui_hooks.webview_did_receive_js_message.append(_on_js)
     gui_hooks.reviewer_did_show_question.append(_on_question)
     gui_hooks.reviewer_did_show_answer.append(_on_card)

@@ -242,7 +242,7 @@ ${SEC("profile", "brain", `<span class="bn"></span>’s AI<span class="cap test"
           <textarea id="pip_rules" rows="4" spellcheck="true" placeholder="One rule per line…">${esc(p.pip_rules || "")}</textarea></div>
       </div>
       <div class="group-f">Keys stay on this computer. <span class="bn"></span> sends the service it uses what you ask, your house rules, your deck and tag names and the card on screen. Free services may learn from it, so leave out patient details.</div>`)}
-${SEC("profile", "connect", "Connect AI apps", `<div id="cn"></div>`, `<div class="group-lead">Any AI app on your computer can use your Anki through Lumen: find cards, check your stats and weak spots, build decks. Turn this on and give it the message below. There's nothing to install.</div>`)}
+${SEC("profile", "connect", "Connect AI apps", `<div id="cn"></div>`, `<div class="group-lead">Let Claude and other AI apps on your computer use your Anki through Lumen: find cards, check your stats and weak spots, build decks. Turn this on, then press Add to Claude.</div>`)}
 ${SEC("profile", "updates", "Updates", `
       <div class="group">
         <div class="row"><label>Lumen ${esc((d.updates || {}).version || "")}<small id="up-status" aria-live="polite"></small></label>
@@ -525,9 +525,12 @@ ${SEC("customize", "timer", "Study timer", `
     };
   }
 
-  /* ---------------- Connect AI apps (mcp_server.py): any AI app on this computer uses Anki through Lumen ----------------
-     One way in: the user gives their AI app a message (address, key, how to call the server), and the app calls Lumen
-     with curl or any HTTP client. Copy happens in Python, so the key only enters the page if the user presses Show.
+  /* ---------------- Connect AI apps (mcp_server.py): AI apps on this computer use Anki through Lumen ----------------
+     Claude's desktop app: Add to Claude opens Lumen's Claude extension, so Claude asks to install it (macOS and
+     Windows; there's no Claude desktop app for Linux). It holds no key: it reads Lumen's connection file, so a new key
+     doesn't touch it. Claude Code: one command for a terminal. Any other app: a
+     message (address, key, how to call the server) for its chat. Copying happens in Python, so the key only enters
+     the page if the user presses Show.
      The rows are built once and then changed in place, so the switches animate, focus stays put and nothing jumps. */
   const cnCmd = (c) => lumenCmd("lumen:profile:connect:" + c);
   const cnMs = (n) => (window.lumenMs ? lumenMs(n) : n);
@@ -542,13 +545,26 @@ ${SEC("customize", "timer", "Study timer", `
     const c = d.connect || {}, undo = c.os === "mac" ? "⌘Z" : "Ctrl+Z";
     root.innerHTML = `
       <div class="group cn-g1">
-        ${cnRow("cn-on", "Connect AI apps", "Lets AI apps on this computer that have the message below use your Anki. Nothing listens while it's off.")}
+        ${cnRow("cn-on", "Connect AI apps", "Lets Claude and the other AI apps you connect below use your Anki. Nothing listens while it's off.")}
         <div class="cn-status" id="cn-st"><span class="cn-dot" id="cn-dot" aria-hidden="true"></span>
           <div class="cn-st-b" aria-live="polite"><span id="cn-st-t"></span><small id="cn-st-n" hidden></small></div></div>
         ${cnRow("cn-ch", "Let apps make changes", `Tag, move, suspend, add cards and more. Each change is one step you can undo with ${undo}.`)}
         <div class="cn-askw" id="cn-askw" hidden>${cnRow("cn-ask", "Ask me in Anki first", "A small window shows each change. Nothing happens until you press Allow.", " cn-sub")}</div>
       </div>
-      <div class="group-h sub cn-h"><span>Give your AI app this</span><span class="cn-offnote" id="cn-offnote">Turn on Connect AI apps first.</span></div>
+      <div class="group-h sub cn-h"><span>Add Lumen to Claude</span><span class="cn-offnote" id="cn-offnote">Turn on Connect AI apps first.</span></div>
+      <div class="group cn-apps" id="cn-apps">
+        ${c.os === "linux" ? "" : `<div class="row cn-app"><div class="cn-t"><span class="cn-n">Claude's desktop app</span>
+          <small>Claude opens and asks to install Lumen. Press Install, then ask Claude about your Anki.</small>
+          <p class="cn-said" id="cn-said-claude" aria-live="polite" hidden></p></div>
+          <button type="button" class="pill accent" id="cn-claude">Add to Claude</button></div>
+        <div class="cn-help" id="cn-help" hidden><p>Nothing opened? Get Claude's desktop app from claude.ai/download, then press Add to Claude again, or open Claude's Settings, then Extensions, and drag the file in. Install grayed out? Your organisation manages Claude: ask its admin to add lumen-for-claude.mcpb, from Lumen's release page, to your organisation's extensions.</p>
+          <button type="button" class="pill" id="cn-file">Show File</button></div>`}
+        <div class="row cn-app"><div class="cn-t"><span class="cn-n">Claude Code</span>
+          <small>Paste this into a terminal once. It works in every project.</small>
+          <p class="cn-said" id="cn-said-code" aria-live="polite" hidden></p></div>
+          <button type="button" class="pill" id="cn-code">Copy Command</button></div>
+      </div>
+      <div class="group-h sub cn-h"><span>Any other AI app</span></div>
       <div class="group cn-msg" id="cn-msg">
         <pre class="cn-box" id="cn-box" tabindex="0" role="textbox" aria-readonly="true" aria-multiline="true" aria-label="Message for your AI app"></pre>
         <div class="cn-bar">
@@ -559,14 +575,14 @@ ${SEC("customize", "timer", "Study timer", `
       </div>
       <div class="group cn-key" id="cn-key">
         <div class="row cn-app" data-app="key"><div class="cn-t"><span class="cn-n">Make a new key</span>
-          <small>Apps you gave the message to stop working until you give them the new one.</small>
+          <small>Apps you gave the command or message to stop working until you give them the new one. Claude's desktop app keeps working.</small>
           <p class="cn-said" id="cn-said-key" aria-live="polite" hidden></p></div>
           <button type="button" class="pill" id="cn-newkey" aria-expanded="false" aria-controls="cn-confirm">Make New Key</button></div>
         <div class="cn-confirmw" id="cn-confirm" hidden><div class="br-confirm" role="group" aria-labelledby="cn-cq">
-          <p id="cn-cq"><b>Make a new key?</b> Apps you gave the message to will stop working until you copy it again and give them the new one.</p>
+          <p id="cn-cq"><b>Make a new key?</b> Apps you gave the command or message to will stop working until you copy it again and give them the new one. Claude's desktop app keeps working.</p>
           <div class="br-act"><button type="button" class="pill danger" id="cn-key-yes">Make New Key</button><button type="button" class="pill" id="cn-key-no">Cancel</button></div></div></div>
       </div>
-      <div class="group-f">Works with any AI app on your computer that can run commands or make web requests, like Claude Code, the Claude desktop app when it can run commands, and Cursor. Websites like claude.ai can't reach it. Anyone you give the message to can use your Anki while this is on; make a new key to stop them.</div>
+      <div class="group-f">Works with Claude's desktop app, Claude Code, and any AI app on your computer that can run commands or make web requests, like Cursor. It never leaves this computer, so claude.ai in a browser and Claude's phone app can't reach it. Anyone you give the key to can use your Anki while this is on; make a new key to stop them.</div>
       <div class="group-f">Apps see what they ask for: card text, tags, deck names and stats. They send that to their AI service, as with anything else you share with them. Lumen itself sends nothing anywhere.</div>`;
     root._built = true;
     const dark = () => root.classList.toggle("dk", getComputedStyle(document.documentElement).colorScheme === "dark");
@@ -585,10 +601,13 @@ ${SEC("customize", "timer", "Study timer", `
     root.addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b || b.disabled || !root.contains(b)) return;
       if (b.id === "cn-copy") return copyMessage(b);
+      if (b.id === "cn-claude") { said("claude", "Opening Claude…", 0); cnCmd("claude"); return; }
+      if (b.id === "cn-file") return cnCmd("claudefile");
+      if (b.id === "cn-code") { cnCmd("copy:code"); said("code", "Copied. Paste it into a terminal and press Return.", 8000, "ok"); return; }
       if (b.id === "cn-show") { if (cnKey) { cnKey = ""; paintBox(); } else cnCmd("reveal"); return; }
       if (b.id === "cn-newkey") return confirmKey(!cnConfirmOpen());
       if (b.id === "cn-key-no") return confirmKey(false, true);
-      if (b.id === "cn-key-yes") { cnKey = ""; cnCmd("newkey"); confirmKey(false, true); said("key", "New key made. Copy the message again for your apps.", 8000, "ok"); }
+      if (b.id === "cn-key-yes") { cnKey = ""; cnCmd("newkey"); confirmKey(false, true); said("key", "New key made. Copy the command or message again for your apps.", 8000, "ok"); }
     });
     root.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && cnConfirmOpen()) { e.preventDefault(); e.stopPropagation(); confirmKey(false, true); }
@@ -671,15 +690,15 @@ ${SEC("customize", "timer", "Study timer", `
     const ch = $("cn-ch");
     ch.disabled = !on; $("cn-ch-row").classList.toggle("cn-dim", !on);
     first ? ($("cn-askw").hidden = !(on && c.changes)) : reveal($("cn-askw"), on && !!c.changes);
-    // the message and the key: dimmed (not moved) while it's off
-    const msg = $("cn-msg"), key = $("cn-key");
-    msg.classList.toggle("off", !on); key.classList.toggle("off", !on);
+    // the apps, the message and the key: dimmed (not moved) while it's off
+    const msg = $("cn-msg"), key = $("cn-key"), apps = $("cn-apps");
+    [msg, key, apps].forEach((g) => { g.classList.toggle("off", !on); g.setAttribute("aria-disabled", String(!on)); });
     $("cn-offnote").classList.toggle("on", !on);
-    msg.setAttribute("aria-disabled", String(!on)); key.setAttribute("aria-disabled", String(!on));
-    root.querySelectorAll("#cn-msg button, #cn-key button").forEach((b) => { b.disabled = !on; });
+    root.querySelectorAll("#cn-msg button, #cn-key button, #cn-apps button").forEach((b) => { b.disabled = !on; });
     if (!on && cnConfirmOpen()) confirmKey(false);
+    if (!on && $("cn-help")) reveal($("cn-help"), false);
     paintBox();
-    ["msg", "key"].forEach(paintSaid);
+    ["msg", "key", "claude", "code"].forEach(paintSaid);
   }
 
   // the look: its choice and note, and the copy that changes with it (.wrap's data-look, profile.css .lk-*)
@@ -731,6 +750,13 @@ ${SEC("customize", "timer", "Study timer", `
     updates(data) { if (d) { d.updates = data; paintUpdates(); summaries(); } },
     connect(data) { if (d) { d.connect = data; paintConnect(); summaries(); } },
     connectKey(k) { if (d && d.connect && d.connect.on) { cnKey = String(k || ""); paintBox(); } },   // Show: the key, on request only
+    connectClaude(r) {   // Add to Claude: what happened (mcp_server.command("claude"))
+      r = r || {};
+      if (!r.ok) said("claude", r.error || "Turn on Connect AI apps first.", 10000, "bad");
+      else if (r.opened) said("claude", "Claude should be asking to install Lumen now. Press Install there.", 15000, "ok");
+      else said("claude", "Couldn't open Claude's desktop app.", 15000, "bad");
+      const h = document.getElementById("cn-help"); if (h && r.ok) reveal(h, true);
+    },
     remote(data) { if (d) { d.remote = data; paintRemote(); summaries(); } },
     focus(on) { if (d) { d.focus = !!on; paintFocus(); } },
     games(on) { if (d) { d.games = !!on; const e = document.getElementById("games"); if (e) e.checked = !!on; summaries(); } },

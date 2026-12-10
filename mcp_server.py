@@ -1,7 +1,7 @@
-"""Connect AI apps: Lumen's MCP server inside Anki, so any AI app on this computer that can run commands or
-make web requests (Claude Code, Claude's desktop app when it can run commands, Cursor and similar) can use
-Anki through Lumen. Nothing is installed: Profile gives the user a message to paste into the app's chat
-(mcp_setup.message), and the app calls the server with curl or any HTTP client.
+"""Connect AI apps: Lumen's MCP server inside Anki, so AI apps on this computer can use Anki through Lumen.
+Claude's desktop app gets an extension from Add to Claude (claude_extension: mcp_setup.claude_bundle, opened so
+Claude asks to install it); Claude Code gets one terminal command; any other app that can run commands or make
+web requests gets a message to paste into its chat (mcp_setup.message) and calls the server over HTTP.
 
 Off until you turn it on (Profile, Connect AI apps). Then, while a profile is open, a small HTTP server listens
 on 127.0.0.1 only (port 28462, or the next free one up to 28471; never 8765, AnkiConnect's). Every request
@@ -61,7 +61,8 @@ PIN = ("move_cards", "add_tags", "remove_tags", "suspend_cards", "unsuspend_card
 
 _lock = threading.RLock()
 _st: dict = {"server": None, "port": 0, "error": "", "starting": False, "paused": False, "syncing": False,
-             "closing": False, "fallback": False, "last": None, "pushed": 0.0}
+             "closing": False, "fallback": False, "last": None, "pushed": 0.0,
+             "bridge": ""}   # the Claude extension's token: new each start, kept only in the connection file
 _pending: set = set()          # waits on the HTTP side; stop() answers them all with CLOSING
 _labels: list[str] = []        # undo labels of changes made by connected apps (newest last)
 _always: set[str] = set()      # apps allowed to change without asking, until the profile closes
@@ -133,6 +134,76 @@ def app_key(make: bool = True) -> str:
 
 def new_key() -> None:
     _save_store(key=secrets.token_urlsafe(32), made=int(time.time()))
+
+
+# ====================================================================== Add to Claude (Claude's desktop app)
+def _here(*parts) -> str:
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), *parts)
+
+
+def ext_path() -> str:
+    from . import vault
+
+    return os.path.join(vault.secret_dir(), mcp_setup.EXT_FILE)
+
+
+def extension_bytes() -> bytes:
+    """Lumen's Claude extension: the same file for everyone (no secret in it; tools/build.py makes the release copy)."""
+    with open(_here("web", "mcpb", "index.js"), "rb") as f:
+        js = f.read()
+    with open(_here("web", "phone", "icon-512.png"), "rb") as f:
+        icon = f.read()
+    return mcp_setup.claude_bundle(mcp_setup.ext_version(mcp_tools.VERSION), mcp_tools.listing(), mcp_tools.SERVER_INFO,
+                                   mcp_tools.INSTRUCTIONS, mcp_proto.HANDSHAKE_VERSIONS, js, icon)
+
+
+def claude_extension() -> str:
+    """Write the Claude extension next to Lumen's private store and return its path."""
+    path = ext_path()
+    tmp = path + ".part"
+    with open(tmp, "wb") as f:
+        f.write(extension_bytes())
+    os.replace(tmp, path)
+    return path
+
+
+# ====================================================================== the connection file (the extension reads it)
+def _write_connection(port: int, token: str) -> None:
+    """Owner-only (0600 in a 0700 folder), written whole or not at all."""
+    path = mcp_setup.connection_path()
+    folder = os.path.dirname(path)
+    os.makedirs(folder, exist_ok=True)
+    try:
+        os.chmod(folder, 0o700)
+    except OSError:
+        pass
+    tmp = path + ".part"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump({"v": 1, "port": int(port), "token": token, "pid": os.getpid(), "lumen": mcp_tools.VERSION}, f)
+    os.replace(tmp, path)
+
+
+def _remove_connection(token: str) -> None:
+    """Only ours (another Anki for this user may have written it since)."""
+    path = mcp_setup.connection_path()
+    try:
+        with open(path, encoding="utf-8") as f:
+            if json.load(f).get("token") != token:
+                return
+        os.unlink(path)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _open_path(path: str) -> bool:
+    try:
+        from aqt.qt import QDesktopServices, QUrl
+
+        return bool(QDesktopServices.openUrl(QUrl.fromLocalFile(path)))
+    except Exception:  # noqa: BLE001
+        _log_exc()
+        return False
 
 
 # ====================================================================== listeners (Profile's section)
@@ -216,7 +287,7 @@ class _Handler(BaseHTTPRequestHandler):
             if srv is None or self.server is not srv:
                 self.close_connection = True
                 return self._send(503, {"error": CLOSING})
-            keys = {"app": app_key(make=False)}
+            keys = {"app": app_key(make=False), "bridge": _st["bridge"]}
             status, body, extra, kind = mcp_proto.check_request(self.command, self.path, self.headers,
                                                                 self.headers.get("Content-Length"), port, keys, _bucket)
             if status:
@@ -297,6 +368,13 @@ def start() -> None:
                 _save_store(port=port)   # the same address next time, so a message given out keeps working
         except Exception:  # noqa: BLE001
             pass
+        token = secrets.token_urlsafe(32)
+        try:
+            _write_connection(port, token)
+            _st["bridge"] = token
+        except Exception:  # noqa: BLE001  (the extension can't connect; other apps still can)
+            _st["bridge"] = ""
+            _log_exc()
         threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.5}, name="lumen-mcp", daemon=True).start()
     _changed()
 
@@ -305,7 +383,9 @@ def stop(quiet: bool = False) -> None:
     """Stop listening (main thread): every waiting call is answered "Anki is closing"."""
     with _lock:
         srv = _st["server"]
-        _st.update(server=None, starting=False, closing=True)
+        if _st["bridge"]:
+            _remove_connection(_st["bridge"])
+        _st.update(server=None, starting=False, closing=True, bridge="")
         for done in list(_pending):
             try:
                 done(False, CLOSING)
@@ -779,7 +859,8 @@ def view() -> dict:
     return {"on": _on(), "running": _st["server"] is not None, "starting": bool(_st["starting"]), "port": port,
             "portNote": note, "error": _st["error"] if _on() else "", "changes": _changes_on(), "ask": _ask_on(),
             "last": {"label": last["label"], "ago": _ago(last["at"])} if last else None, "os": _os(),
-            "message": mcp_setup.message(port, mcp_setup.KEY_MARK), "mark": mcp_setup.KEY_MARK}
+            "message": mcp_setup.message(port, mcp_setup.KEY_MARK), "mark": mcp_setup.KEY_MARK,
+            "code": mcp_setup.claude_code_command(port, mcp_setup.KEY_MARK)}
 
 
 def command(verb: str, arg: str = "", win=None):
@@ -807,8 +888,25 @@ def command(verb: str, arg: str = "", win=None):
             return {"ok": False}
         if _st["server"] is None and mw.col is not None:
             start()   # the message names the port the server is really on
-        brainflow.copy_text(mcp_setup.message(_port(), app_key()))
+        text = mcp_setup.claude_code_command(_port(), app_key()) if arg == "code" else mcp_setup.message(_port(), app_key())
+        brainflow.copy_text(text)
         return {"ok": True}
+    elif verb == "claude":   # Add to Claude: make the extension and open it, so Claude's desktop app asks to install it
+        if not _on():
+            return {"ok": False}
+        if _st["server"] is None and mw.col is not None:
+            start()   # the extension names the port the server is really on
+        try:
+            path = claude_extension()
+        except Exception:  # noqa: BLE001
+            _log_exc()
+            return {"ok": False, "error": "Lumen couldn't make the extension. Try again."}
+        return {"ok": True, "opened": _open_path(path)}
+    elif verb == "claudefile":   # Show File: the folder with the extension, to drag it into Claude's Settings, Extensions
+        path = ext_path()
+        if not os.path.exists(path):
+            return {"ok": False}
+        return {"ok": _open_path(os.path.dirname(path))}
     elif verb == "reveal":   # Show: only now does the key go to the page
         return {"ok": True, "key": app_key()} if _on() else {"ok": False}
     elif verb == "newkey":

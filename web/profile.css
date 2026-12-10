@@ -368,7 +368,8 @@ html.lumen .me .stepper input#goal:focus { background: color-mix(in srgb, var(--
 .cn-offnote.on { opacity: 1; visibility: visible; transition: opacity 180ms ease, visibility 0s; }
 .cn-msg, .cn-key { transition: opacity 180ms cubic-bezier(.2,.8,.2,1); }
 .cn-msg.off, .cn-key.off { opacity: .45; }
-html.lumen:not(.lumen-reviewer) .cn-msg.off button.pill:disabled, html.lumen:not(.lumen-reviewer) .cn-key.off button.pill:disabled { opacity: 1; }
+html.lumen:not(.lumen-reviewer) .cn-msg.off button.pill:disabled, html.lumen:not(.lumen-reviewer) .cn-key.off button.pill:disabled,
+html.lumen:not(.lumen-reviewer) .cn-apps.off button.pill:disabled { opacity: 1; }
 /* the message: read-only, the exact text Copy gives, the key masked until Show */
 .cn-msg { padding: 12px; }
 .cn-box { margin: 0; max-height: 236px; overflow: auto; padding: 10px 12px; border-radius: 8px;
@@ -403,14 +404,22 @@ html.lumen:not(.lumen-reviewer) button.pill.cn-copy { display: inline-grid; text
 .cn-copy .cn-c { opacity: 0; }
 .cn-copy.done .cn-l { opacity: 0; }
 .cn-copy.done .cn-c { opacity: 1; }
-html.lumen:not(.lumen-reviewer) .cn-msg button.pill:active:not(:disabled), html.lumen:not(.lumen-reviewer) .cn-key button.pill:active:not(:disabled) { transform: scale(.97); }
+html.lumen:not(.lumen-reviewer) .cn-msg button.pill:active:not(:disabled), html.lumen:not(.lumen-reviewer) .cn-key button.pill:active:not(:disabled),
+html.lumen:not(.lumen-reviewer) .cn-apps button.pill:active:not(:disabled) { transform: scale(.97); }
 .sec-in .group.cn-key { border-top: 1px solid color-mix(in srgb, var(--l-text) 7%, transparent); margin-top: 14px; }
 html.lumen:not(.lumen-reviewer) #cn.dk button.pill.danger { color: #000; }   /* as in the AI list: dark themes lighten the red */
+.cn-apps > * + * { border-top: 1px solid var(--l-border); }
+.cn-apps > [hidden] { display: none; }
+.cn-help { display: flex; align-items: flex-start; gap: 10px; padding: 0 14px 12px; border-top: 0 !important; }
+.cn-help p { flex: 1; margin: 0; font-size: 12px; line-height: 1.45; color: var(--l-text-3); }
+.cn-help > button.pill { flex: none; }
+.cn-apps { transition: opacity 180ms cubic-bezier(.2,.8,.2,1); }
+.cn-apps.off { opacity: .45; }
 .cn-confirmw { padding: 0 12px 12px; }
 .cn-confirmw[hidden] { display: none; }
 .cn-confirmw .br-confirm p { margin: 0; font-size: 12.5px; line-height: 1.45; }
 @media (prefers-reduced-motion: reduce) {
-  .cn-msg, .cn-key, .cn-offnote, .cn-dot, .cn-g1 .row label:first-child { transition: none; }
+  .cn-msg, .cn-key, .cn-apps, .cn-offnote, .cn-dot, .cn-g1 .row label:first-child { transition: none; }
   html.lumen:not(.lumen-reviewer) button.pill.cn-copy { transition: none; }
 }
 /* the note under Paid: a Claude plan can't run the assistant, but any AI app on the computer can use Anki (Connect AI apps) */

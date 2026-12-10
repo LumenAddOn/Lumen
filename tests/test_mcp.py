@@ -431,21 +431,61 @@ check("agent: works without the Accept header too", st, 200)
 if not CURL:
     print("note: curl isn't installed, so the agent used urllib")
 
-# ====================================================================== what's gone stays gone
-for n in ("lumen_mcp_bridge.py", "mcpb"):
-    ok(f"no {n} (one way to connect: the message)", not os.path.exists(os.path.join(ROOT, n)))
-for n in ("mcp_server.py", "profile.py", "web/profile.js", "tools/build.py"):
-    with open(os.path.join(ROOT, n), encoding="utf-8") as f:
-        src = f.read()
-    for gone in ("mcpb", "connection.json", "lumen_mcp_bridge", "build_mcpb", "claude-manual", "Claude Extension"):
-        ok(f"{n} doesn't mention {gone}", gone not in src)
+# ====================================================================== Claude's desktop app: Lumen's extension
+import io  # noqa: E402
+import zipfile  # noqa: E402
+
+js = open(os.path.join(ROOT, "web", "mcpb", "index.js"), "rb").read()
+icon = open(os.path.join(ROOT, "web", "phone", "icon-512.png"), "rb").read()
+ver = setup.ext_version(tools.VERSION)
+blob = setup.claude_bundle(ver, tools.listing(), tools.SERVER_INFO, tools.INSTRUCTIONS, proto.HANDSHAKE_VERSIONS, js, icon)
+z = zipfile.ZipFile(io.BytesIO(blob))
+check("extension files", sorted(z.namelist()), ["icon.png", "manifest.json", "server/index.js", "server/lumen.json"])
+check("extension: same input, same file (the release copy is the one Profile opens)",
+      blob == setup.claude_bundle(ver, tools.listing(), tools.SERVER_INFO, tools.INSTRUCTIONS, proto.HANDSHAKE_VERSIONS, js, icon), True)
+man = json.loads(z.read("manifest.json"))
+for k in ("manifest_version", "name", "version", "description", "author", "server"):
+    ok(f"manifest has {k}", k in man)
+check("manifest: MCPB 0.2, Lumen's id and version", (man["manifest_version"], man["name"], man["version"]), ("0.2", "lumen", ver))
+check("manifest: Claude's own Node runs the bridge", man["server"], {"type": "node", "entry_point": "server/index.js",
+      "mcp_config": {"command": "node", "args": ["${__dirname}/server/index.js"]}})
+check("manifest: no environment (nothing secret, nothing about this computer)", "env" in man["server"]["mcp_config"], False)
+check("manifest: every tool listed", [t["name"] for t in man["tools"]], [t["name"] for t in tools.TOOLS])
+ok("manifest: tool descriptions are short", all(0 < len(t["description"]) <= 161 for t in man["tools"]))
+check("manifest: macOS and Windows (Claude's desktop app)", man["compatibility"]["platforms"], ["darwin", "win32"])
+ALLOWED = {"$schema", "dxt_version", "manifest_version", "name", "display_name", "version", "description", "long_description",
+           "author", "repository", "homepage", "documentation", "support", "icon", "icons", "screenshots", "server", "tools",
+           "tools_generated", "prompts", "prompts_generated", "keywords", "license", "privacy_policies", "compatibility",
+           "user_config", "_meta"}
+check("manifest: only keys the MCPB schema allows", sorted(set(man) - ALLOWED), [])
+saved = json.loads(z.read("server/lumen.json"))
+check("lumen.json: what the bridge answers while Anki is closed", (saved["serverInfo"]["name"], len(saved["tools"]), saved["versions"][0]),
+      ("lumen", len(tools.TOOLS), proto.HANDSHAKE_VERSIONS[0]))
+check("ext_version", [setup.ext_version(v) for v in ("1.1.2", "1.1", "", "1.2.3b")], ["1.1.2", "1.0.0", "1.0.0", "1.0.0"])
+# the connection file's place, worked out the same way in web/mcpb/index.js
+check("connection: Windows", setup.connection_path("win32", {"APPDATA": "C:\\U\\AppData\\Roaming"}, "C:\\U"),
+      os.path.join("C:\\U\\AppData\\Roaming", "Lumen", "connection.json"))
+check("connection: macOS", setup.connection_path("darwin", {}, "/Users/u"), "/Users/u/Library/Application Support/Lumen/connection.json")
+check("connection: Linux", setup.connection_path("linux", {}, "/home/u"), "/home/u/.config/lumen/connection.json")
+check("connection: Linux, XDG", setup.connection_path("linux", {"XDG_CONFIG_HOME": "/x"}, "/home/u"), "/x/lumen/connection.json")
+check("connection: tests can move it", setup.connection_path("linux", {"LUMEN_CONNECTION_FILE": "/t/c.json"}, "/home/u"), "/t/c.json")
+ok("bridge: the same three places", all(s_ in js.decode() for s_ in ('"Lumen", "connection.json"', '"Application Support"', '"lumen", "connection.json"', "APPDATA", "XDG_CONFIG_HOME")))
+ok("bridge: no key, no port in it", all(w not in js.decode() for w in ("LUMEN_KEY", "LUMEN_PORT", "28462")))
+cmd = setup.claude_code_command(28462, "K")
+check("Claude Code command", cmd, 'claude mcp add --transport http --scope user lumen http://127.0.0.1:28462/mcp --header "Authorization: Bearer K"')
+with open(os.path.join(ROOT, "mcp_server.py"), encoding="utf-8") as f:
+    srv = f.read()
+ok("server: a token for the extension, new each start, in the connection file", '"bridge": _st["bridge"]' in srv and "_write_connection(port, token)" in srv)
+ok("server: the connection file goes when it stops", "_remove_connection(_st[\"bridge\"])" in srv)
+ok("server: the connection file is owner-only", "0o600" in srv and "0o700" in srv)
 with open(os.path.join(ROOT, "web", "profile.js"), encoding="utf-8") as f:
     pj = f.read()
-ok("profile: Copy goes through Python (the key isn't in the page until Show)", 'cnCmd("copy:message")' in pj and 'cnCmd("reveal")' in pj)
+ok("profile: Copy goes through Python (the key isn't in the page until Show)", 'cnCmd("copy:message")' in pj and 'cnCmd("copy:code")' in pj and 'cnCmd("reveal")' in pj)
+ok("profile: Add to Claude", 'cnCmd("claude")' in pj and 'id="cn-claude"' in pj and 'os === "linux"' in pj)
 ok("profile: status words", "On, listening on this computer" in pj and 't = "Off"' in pj)
 
 # no em dashes in anything Connect AI apps ships
-for n in ("mcp_proto.py", "mcp_tools.py", "mcp_setup.py", "mcp_server.py", "mcp_ask.py"):
+for n in ("mcp_proto.py", "mcp_tools.py", "mcp_setup.py", "mcp_server.py", "mcp_ask.py", "web/mcpb/index.js"):
     with open(os.path.join(ROOT, n), encoding="utf-8") as f:
         ok(f"no em dash in {n}", chr(0x2014) not in f.read())
 

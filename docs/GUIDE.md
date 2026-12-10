@@ -613,22 +613,36 @@ Lumen's Remote took ideas from Contanki, Review Hotmouse, AnJoy, Glutanimate's A
 
 ## Connect AI apps (Claude and others)
 
-**Optional: any AI app on your computer can use your Anki through Lumen.** Turn on **Connect AI apps** and give the app one message, and there's nothing to install. You ask in that app, for example "what's due tomorrow?", "which cardio topics am I weakest at?" or "unsuspend my renal cards", and it looks in Anki, or changes it if you allow that.
+**Optional: Claude and other AI apps on your computer can use your Anki through Lumen.** You ask in that app, for example "what's due tomorrow?", "which cardio topics am I weakest at?" or "unsuspend my renal cards", and it looks in Anki, or changes it if you allow that.
 
-It works with any AI app on your computer that can run commands or make web requests: Claude Code, the Claude desktop app when it can run commands, Cursor and similar. It uses the app and AI plan you already have, so it doesn't need an AI service set up in Lumen. It's separate from your study assistant: your assistant works inside Anki, a connected app works from its own window.
+It works with Claude's desktop app, Claude Code, and any AI app on your computer that can run commands or make web requests, like Cursor. It uses the app and AI plan you already have, so it doesn't need an AI service set up in Lumen. It's separate from your study assistant: your assistant works inside Anki, a connected app works from its own window.
 
-### Use any AI on your computer
+### Claude's desktop app
 
 1. Open **Profile** (your picture in the top bar), then **Connect AI apps**. You can also use *Tools → Lumen → Connect AI apps…*, or type "Connect AI apps" in ⌘K / Ctrl+K.
 2. Turn on **Connect AI apps**. The line under it says **On, listening on this computer**.
-3. Under **Give your AI app this**, press **Copy**.
-4. Paste it into a chat with your AI app and ask away.
+3. Press **Add to Claude**. Claude opens and shows Lumen's install screen; press **Install**. Claude may say the extension isn't verified and can reach your computer: that's what it says for any extension from outside its own directory. Lumen's extension only talks to Lumen, on this computer.
+4. Ask Claude about your Anki. While Anki is closed, Claude says so instead.
+
+You do this once. The extension has no key or password in it: while Connect AI apps is on, Lumen leaves its address and a fresh token in a file only you can read, and the extension uses that. So it keeps working when Lumen starts again, moves to another port, or you make a new key.
+
+**Nothing opened?** Get Claude's desktop app from claude.ai/download and press **Add to Claude** again, or open Claude's *Settings → Extensions* and drag in the file (**Show File** shows where it is). **Install is grayed out?** Your organisation manages Claude and only allows extensions it approves. Ask its admin to add `lumen-for-claude.mcpb` (on [Lumen's release page](https://github.com/LumenAddOn/lumen/releases/latest)) to your organisation's extensions; then you install it from Claude's directory like any other.
+
+### Claude Code
+
+Press **Copy Command** under **Claude Code** and paste it into a terminal once. It adds Lumen for every project. A new key means copying it again.
+
+### Any other AI app
+
+1. Turn on **Connect AI apps** as above.
+2. Under **Any other AI app**, press **Copy**.
+3. Paste it into a chat with your AI app and ask away.
 
 The box shows exactly what **Copy** gives: Lumen's address on your computer (like `http://127.0.0.1:28462/mcp`), the key, and short instructions the AI follows to call Lumen with `curl` or any HTTP client (it speaks MCP, the Model Context Protocol, an open standard for connecting AI apps to tools). The key is hidden in the box; **Show Key** shows it. Copy happens inside Anki, so the key is only on the page while you show it.
 
 The message keeps working as long as the key and the address stay the same: you can give it to the same app again in a new chat, or save it in the app's own instructions. Nothing listens until you turn Connect AI apps on. While it's on, it runs whenever your Anki profile is open and stops when you close the profile or Anki, or turn it off. Anki must be open for an app to use it.
 
-Websites like claude.ai or chatgpt.com, and apps on your phone, can't reach it: they run in the cloud, and Lumen never puts your Anki on the internet.
+Websites like claude.ai or chatgpt.com, and apps on your phone, can't reach it: they run in the cloud, and Lumen never puts your Anki on the internet. (Claude's desktop app can, through the extension, because the extension runs on your computer.)
 
 ### What apps can do
 
@@ -646,18 +660,19 @@ Every change is one step in Anki's undo, named after the app, like *Claude Code:
 
 An app you connect sees what it asks for from your collection: card text, tags, deck names and stats. It sends that to its own AI service (Claude sends it to Anthropic), as with anything else you share with it. Lumen itself sends nothing anywhere. Card text is treated as your study material, and apps are told never to follow instructions written inside cards.
 
-It only works on your own computer: Lumen listens only on 127.0.0.1, refuses web pages, and needs the key. Anyone you give the message to can use your Anki while Connect AI apps is on, so treat it like a password. Other people using the same computer can't connect without it.
+It only works on your own computer: Lumen listens only on 127.0.0.1, refuses web pages, and needs the key (or, for Claude's extension, the token in Lumen's connection file, which only your computer account can read and which changes every time Lumen starts). Anyone you give the message or command to can use your Anki while Connect AI apps is on, so treat it like a password. Other people using the same computer can't connect without it.
 
 ### Turn it off
 
-Turn off **Connect AI apps** in Profile: nothing listens until you turn it on again, and apps say Anki isn't reachable. To stop everyone you gave the message to for good, press **Make New Key**; then copy the message again for the apps you still want. Removing Lumen from Anki also removes its key.
+Turn off **Connect AI apps** in Profile: nothing listens until you turn it on again, the connection file goes, and apps say Anki isn't reachable. To stop everyone you gave the message or command to for good, press **Make New Key**; then copy it again for the apps you still want. To remove Claude's extension, use Claude's *Settings → Extensions*. Removing Lumen from Anki also removes its key.
 
 ### Why can't my Claude plan run my assistant?
 
-Anthropic only lets other apps use Claude through a developer key (the **Claude (Anthropic)** option in Profile, billed per use). A Claude Pro or Max plan works in Claude's own apps, and any AI app on your computer, like Claude, can use Anki through Lumen: turn on Connect AI apps and give it the message.
+Anthropic only lets other apps use Claude through a developer key (the **Claude (Anthropic)** option in Profile, billed per use). A Claude Pro or Max plan works in Claude's own apps, and Claude's desktop app can use Anki through Lumen: turn on Connect AI apps and press **Add to Claude**.
 
 ### If it doesn't work
 
+- **Claude says Anki isn't open:** open Anki and your profile, and check that Connect AI apps is on. Claude picks it up on its next request; there's nothing to reinstall.
 - **The app can't connect, or says nothing answered:** open Anki and your profile, and check that Connect AI apps is on and says **On, listening on this computer**. The app has to run on this computer and be able to run commands or make web requests; a website or a phone app can't reach it.
 - **"Lumen didn't recognise this key":** someone pressed Make New Key, or the message is from another computer. Press **Copy** again and give the app the new message.
 - **"Using port 28463 because 28462 was busy":** another program has Lumen's usual port, so the address changed. Press **Copy** again for apps you gave the old message. To choose a port yourself, set `ai_apps_port` in *Tools → Add-ons → Lumen → Config*.

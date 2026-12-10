@@ -334,6 +334,8 @@ class ProfileWindow(QDialog):
             res = mcp_server.command(verb, arg, win=self)
             if verb == "reveal" and isinstance(res, dict) and res.get("key"):
                 self.web.eval(f"window.lumenProfile && lumenProfile.connectKey && lumenProfile.connectKey({json.dumps(res['key'])});")
+            elif verb == "claude":   # Add to Claude: say what happened (opened, or not)
+                self.web.eval(f"window.lumenProfile && lumenProfile.connectClaude && lumenProfile.connectClaude({json.dumps(res or {})});")
         elif cmd.partition(":")[0] in _BRAIN_CMDS:
             self.brain_cmd(cmd)
         elif cmd.startswith("theme:") or cmd.startswith("bg:"):

@@ -1,5 +1,5 @@
 # When you publish a GitHub release (tag like v1.0.1), this builds lumen.ankiaddon and attaches it, with its
-# SHA-256. Installed copies of Lumen find it on their Saturday check (and the website's Download button points to it).
+# SHA-256, and Lumen's Claude extension (lumen-for-claude.mcpb). Installed copies of Lumen find it on their Saturday check (and the website's Download button points to it).
 name: Release
 
 on:
@@ -31,4 +31,4 @@ jobs:
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" dist/lumen.ankiaddon dist/lumen.ankiaddon.sha256 --clobber
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/lumen.ankiaddon dist/lumen.ankiaddon.sha256 dist/lumen-for-claude.mcpb --clobber

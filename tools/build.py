@@ -15,8 +15,10 @@ code uses syntax, library names or library calls newer than Python 3.9 that it k
 run 3.9; CI also runs the tests on a real 3.9). It warns, loudly, when updater.py names no repository: copies
 built that way can't find a newer version.
 
-A build replaces only dist/lumen.ankiaddon and its .sha256. The old pair is removed first, so a refused build
-leaves no stale package to share by mistake. Everything else in dist/ is left alone.
+A build replaces only dist/lumen.ankiaddon and its .sha256, and dist/lumen-for-claude.mcpb: Lumen's Claude
+extension, for the release page (the same file Profile's Add to Claude opens; no secret in it, so an
+organisation's admin can add it for everyone). The old files are removed first, so a refused build leaves no
+stale package to share by mistake. Everything else in dist/ is left alone.
 """
 
 from __future__ import annotations
@@ -34,13 +36,18 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST = os.path.join(ROOT, "dist")
 OUT = os.path.join(DIST, "lumen.ankiaddon")
+EXT_NAME = "lumen-for-claude.mcpb"
+
+
+def ext_out() -> str:
+    return os.path.join(DIST, EXT_NAME)
 TOP_FILES = ("manifest.json", "config.json", "config.md", "LICENSE", "THIRD_PARTY_NOTICES.md")
 NEEDED = ("__init__.py", "manifest.json", "config.json", "config.md", "brain.py", "vault.py", "updater.py", "web/lumen.js", "web/bg/pines.jpg",
           "mcp_proto.py", "mcp_tools.py", "mcp_setup.py", "mcp_server.py", "mcp_ask.py", "intent.py",
           "qr.py", "phone_proto.py", "phone_net.py", "phone_server.py", "phone_dialog.py", "web/phone/index.html", "web/phone/phone.js",
           "web/phone/phone.css", "web/phone/manifest.webmanifest", "web/phone/icon-180.png", "web/phone/icon-512.png",
           "web/phonedlg.js", "web/phonedlg.css", "web/phonepill.js",
-          "remote_actions.py", "remote_keys.py", "remote_input.py", "web/remote.js", "web/padread.js", "web/remote_setup.js", "web/remote_setup.css",
+          "remote_actions.py", "remote_keys.py", "remote_input.py", "web/remote.js", "web/padread.js", "web/remote_setup.js", "web/mcpb/index.js", "web/remote_setup.css",
           "remote_chooser.py", "remote_window.py", "focus.py", "web/remotewin.js", "web/remotewin.css",
           "party_engine.py", "party_proto.py", "party_cards.py", "party_server.py", "party_host.py", "party_games.py", "party_answers.py",
           "web/partyhost.js", "web/partyhost.css", "web/party/index.html", "web/party/party.js", "web/party/party.css", "web/party/arcade.js",
@@ -469,7 +476,7 @@ def repo_warning() -> str:
 def clear_stale() -> list[str]:
     """Remove the previous package, its checksum and any half-written file: only what this build writes."""
     gone = []
-    for p in (OUT, OUT + ".sha256", OUT + ".tmp"):
+    for p in (OUT, OUT + ".sha256", OUT + ".tmp", ext_out()):
         if os.path.isfile(p):
             os.remove(p)
             gone.append(os.path.relpath(p, ROOT).replace(os.sep, "/"))
@@ -509,6 +516,28 @@ def stale_package(names: list[str]) -> str:
     detail = ", ".join(f"{k} {w}" for k, w in ((missing, "missing"), (len(changed), "changed"), (extra, "extra")) if k)
     return (f"dist/lumen.ankiaddon was built from older files ({detail}): don't share it. "
             "python3 tools/build.py replaces it.")
+
+
+def claude_extension():
+    """Lumen's Claude extension, as mcp_server.extension_bytes() makes it inside Anki (the pure modules, loaded
+    under a stand-in package so Lumen's __init__.py, which needs Anki, never runs). None for a tree without it."""
+    import importlib
+    import types
+
+    if not all(os.path.isfile(os.path.join(ROOT, n)) for n in ("mcp_setup.py", "mcp_tools.py", "mcp_proto.py",
+                                                               "web/mcpb/index.js", "web/phone/icon-512.png")):
+        return None
+    name = "_lumen_build_pure"   # (its own name: a test may have put a stand-in "lumen" in place)
+    pkg = types.ModuleType(name)
+    pkg.__path__ = [ROOT]
+    sys.modules[name] = pkg
+    for sub in ("mcp_setup", "mcp_tools", "mcp_proto"):
+        sys.modules.pop(f"{name}.{sub}", None)
+    setup = importlib.import_module(name + ".mcp_setup")
+    tools = importlib.import_module(name + ".mcp_tools")
+    proto = importlib.import_module(name + ".mcp_proto")
+    return setup.claude_bundle(setup.ext_version(tools.VERSION), tools.listing(), tools.SERVER_INFO, tools.INSTRUCTIONS,
+                               proto.HANDSHAKE_VERSIONS, _raw("web/mcpb/index.js"), _raw("web/phone/icon-512.png"))
 
 
 def gate(names: list[str]) -> tuple:
@@ -570,6 +599,11 @@ def build(dry: bool = False) -> None:
         f.write(f"{digest}  lumen.ankiaddon\n")
     size = os.path.getsize(OUT) // 1024
     print(f"Built dist/lumen.ankiaddon: Lumen {manifest()['human_version']}, {len(names)} files, {size} KB\nsha256 {digest}")
+    ext = claude_extension()
+    if ext is not None:
+        with open(ext_out(), "wb") as f:
+            f.write(ext)
+        print(f"Built dist/{EXT_NAME}: Lumen's Claude extension, {len(ext) // 1024} KB")
     if warn:
         print(warn)
 

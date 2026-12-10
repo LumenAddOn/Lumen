@@ -39,7 +39,7 @@ Already have 1.0.0? Quit Anki first, then double-click the new file: Anki instal
 - **Ask Anki in plain English.** Your study assistant finds and opens any card, deck or tag, takes you to any screen, and gets things done for you: "unsuspend UWorld 957 1043", "push my overdue cardio stuff to next week", "make a filtered deck of my leeches", "what am I weak at this week?". Everyday requests work with no AI service at all. Every change asks first, and Ctrl+Z undoes it.
 - **Search up answers without leaving Anki.** **Explain** opens ChatGPT, Claude, Google or OpenEvidence beside your card, with the question already written. Select a few words on a card and right-click to explain just those. Ask your assistant a knowledge question and it sends it there too. These are the real websites with your own account, so no API key is needed.
 - **⌘K / Ctrl+K finds anything instantly**, even with no AI: decks, tags, cards and actions as you type, or press Tab to ask your assistant right there.
-- **Use Anki from Claude and other AI apps.** Any AI app on your computer that can run commands or make web requests (Claude Code, the Claude desktop app when it can run commands, Cursor and similar) can use your Anki through Lumen. Turn on **Connect AI apps** in Profile, press **Copy**, and paste the message into a chat with the app: nothing to install. It can find your cards, check your stats and weak spots, and (if you allow it) build decks, tag and unsuspend. Lumen asks in Anki before each change, and Ctrl+Z undoes it.
+- **Use Anki from Claude and other AI apps.** Claude's desktop app, Claude Code, and any AI app on your computer that can run commands or make web requests (like Cursor) can use your Anki through Lumen. Turn on **Connect AI apps** in Profile, then press **Add to Claude** (Claude asks to install Lumen; press Install), copy the one-line command for Claude Code, or copy the message for any other app. It can find your cards, check your stats and weak spots, and (if you allow it) build decks, tag and unsuspend. Lumen asks in Anki before each change, and Ctrl+Z undoes it.
 
 ### A clean, refreshing interface, and everything in one add-on
 
@@ -81,7 +81,7 @@ Everything else in Lumen, including ⌘K search, works with no AI at all.
 - **Only you confirm changes.** In the main window a change goes ahead only after your own click on **Do it** or your own typed "yes", so a script in a shared deck's card can't confirm one for you.
 - **The phone remote is off until you turn it on**, works only on your own Wi-Fi for phones that scanned its code, turns itself off when you stop using it, and has no analytics.
 - **Party mode only runs while its window is open**, and only on your own Wi-Fi. Players' nicknames and answers stay on your network and are forgotten when the party ends, phones only ever get the current question, and it has no analytics.
-- **Connect AI apps is off until you turn it on.** It only works on your own computer, needs the key in the message you give an app (Make New Key stops everyone who has it), and an app you connect sees only what it asks for (card text, tags, deck names and stats), which it sends to its own AI service.
+- **Connect AI apps is off until you turn it on.** It only works on your own computer, needs the key in the message or command you give an app (Make New Key stops everyone who has it; Claude's extension uses a token Lumen makes fresh each start, in a file only you can read), and an app you connect sees only what it asks for (card text, tags, deck names and stats), which it sends to its own AI service.
 - **Update checks send nothing about you.** Lumen downloads an update only after you press **Update**, and only if it's a genuine Lumen package newer than yours.
 
 More in the [full guide](docs/GUIDE.md#privacy).
@@ -105,7 +105,7 @@ Yes. *Tools → Lumen → Look* has **Anki's own look, with Lumen's tools**: Ank
 
 <details><summary><b>Can I use my Claude Pro or Max plan?</b></summary>
 
-Not to run your assistant inside Anki: Anthropic only lets apps use Claude through a developer key, which is the **Claude (Anthropic)** option in Profile. But any AI app on your computer, like Claude, can use Anki through Lumen: turn on **Connect AI apps** in Profile, press **Copy** and paste the message into a chat with the app. Nothing to install. See [Connect AI apps](docs/GUIDE.md#connect-ai-apps-claude-and-others).
+Not to run your assistant inside Anki: Anthropic only lets apps use Claude through a developer key, which is the **Claude (Anthropic)** option in Profile. But Claude's desktop app can use Anki through Lumen: turn on **Connect AI apps** in Profile and press **Add to Claude**. See [Connect AI apps](docs/GUIDE.md#connect-ai-apps-claude-and-others).
 </details>
 
 <details><summary><b>Do I need to pay for anything?</b></summary>
